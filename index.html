@@ -196,6 +196,19 @@
       background: var(--green);
       border-color: var(--green);
     }
+    .owner-circle-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
 
     .tricolor-bar {
       height: 4px;
@@ -770,8 +783,8 @@
           <span id="headerLocationText">Chandni Chowk, Delhi</span>
         </a>
         <button type="button" class="owner-btn" id="contactHeaderBtn" style="background:rgba(19,136,8,0.88);border-color:rgba(255,255,255,0.28);">Contact</button>
-        <button type="button" class="owner-btn" id="ownerHeaderBtn">Owner Login</button>
         <button type="button" class="owner-btn hidden" id="logoutHeaderBtn">Log Out</button>
+        <button type="button" class="owner-btn owner-circle-btn" id="ownerHeaderBtn" aria-label="Owner Login" title="Owner Login">OL</button>
       </div>
     </div>
     <div class="tricolor-bar"></div>
@@ -1727,11 +1740,15 @@
       const ownerBtn = document.getElementById("ownerHeaderBtn");
       const logoutBtn = document.getElementById("logoutHeaderBtn");
       if (isOwnerLoggedIn) {
-        ownerBtn.textContent = "Owner Panel";
+        ownerBtn.textContent = "OL";
+        ownerBtn.title = "Owner Panel";
+        ownerBtn.setAttribute("aria-label", "Owner Panel");
         ownerBtn.classList.add("active");
         logoutBtn.classList.remove("hidden");
       } else {
-        ownerBtn.textContent = "Owner Login";
+        ownerBtn.textContent = "OL";
+        ownerBtn.title = "Owner Login";
+        ownerBtn.setAttribute("aria-label", "Owner Login");
         ownerBtn.classList.remove("active");
         logoutBtn.classList.add("hidden");
       }

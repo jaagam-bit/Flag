@@ -29,11 +29,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -279,33 +279,6 @@ fun TopCatalogHeader(
             }
 
             if (isOwnerLoggedIn) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = EmeraldGreen,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { onOwnerButtonClick() }
-                        .testTag("seller_dashboard_button"),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Dashboard,
-                            contentDescription = null,
-                            tint = PureWhite,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Owner",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = PureWhite,
-                        )
-                    }
-                }
                 IconButton(
                     onClick = onLogoutClick,
                     modifier = Modifier.testTag("header_logout_button"),
@@ -317,31 +290,43 @@ fun TopCatalogHeader(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-            } else {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = PureWhite.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.24f)),
+                    shape = CircleShape,
+                    color = EmeraldGreen,
+                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.28f)),
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = "Owner Panel" }
+                        .clickable { onOwnerButtonClick() }
+                        .testTag("seller_dashboard_button"),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "OL",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = PureWhite,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                val ownerLoginLabel = stringResource(R.string.owner_login)
+                Surface(
+                    shape = CircleShape,
+                    color = PureWhite.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.26f)),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = ownerLoginLabel }
                         .clickable { onOwnerButtonClick() }
                         .testTag("owner_login_button"),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AdminPanelSettings,
-                            contentDescription = null,
-                            tint = Color(0xFFFFD8A8),
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+                    Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = stringResource(R.string.owner_login),
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "OL",
+                            style = MaterialTheme.typography.labelLarge,
                             color = PureWhite,
                             maxLines = 1,
                         )
