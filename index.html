@@ -388,11 +388,19 @@
       padding: 5px 11px;
       border-radius: 999px;
     }
+    .live-pill.local {
+      background: var(--saffron-soft);
+      color: #8A4B00;
+      border: 1px solid #F2C894;
+    }
     .live-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       background: var(--green);
+    }
+    .live-pill.local .live-dot {
+      background: #E07B00;
     }
 
     /* ---- Catalog Product Grid ---- */
@@ -803,7 +811,7 @@
 
       <div class="section-bar">
         <h2 id="sectionHeading">Republic Day Catalog</h2>
-        <span class="live-pill"><span class="live-dot"></span>Live Sync Active</span>
+        <span class="live-pill local" id="liveSyncBadge" title="Updates sync immediately across tabs in this browser. Connect a cloud database in index.html for cross-device live sync."><span class="live-dot"></span><span id="liveSyncText">Local Browser Sync</span></span>
       </div>
 
       <div class="product-grid" id="productGrid"></div>
@@ -878,7 +886,7 @@
       <div class="section-bar">
         <div>
           <h2 style="color:var(--navy);">Seller Dashboard — Parshav Sales</h2>
-          <div style="font-size:0.82rem;color:var(--muted);">Changes sync instantly to all open visitor tabs.</div>
+          <div style="font-size:0.82rem;color:var(--muted);" id="dashboardSyncNote">Changes sync instantly across open tabs in this browser. For real-time updates on other people's phones/devices, connect a cloud database (like Firebase) or export the catalog JSON below.</div>
         </div>
         <div style="display:flex;gap:8px;">
           <button type="button" class="btn btn-outline" id="backToCatalogBtn">View Catalog</button>
@@ -960,6 +968,17 @@
       <div class="panel">
         <h3>4. Live Catalog Inventory (<span id="invCount">0</span>)</h3>
         <div class="inv-list" id="inventoryList"></div>
+      </div>
+
+      <!-- 5. Backup & Transfer Catalog Across Devices -->
+      <div class="panel">
+        <h3>5. Backup &amp; Transfer Catalog (Cross-Device)</h3>
+        <p class="panel-note">Because GitHub Pages is a static website, browser storage only updates tabs on <strong>this device &amp; browser</strong>. Export your catalog as a JSON file to back it up or import it on another device. For automatic real-time updates to all visitors on every device, connect a cloud database (e.g., Firebase Firestore) in <code>index.html</code>.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn btn-primary" id="exportCatalogBtn">Export Catalog (.json)</button>
+          <label class="btn btn-outline" for="importCatalogInput" style="cursor:pointer;">Import Catalog (.json)</label>
+          <input type="file" id="importCatalogInput" accept="application/json,.json" class="hidden" />
+        </div>
       </div>
     </section>
   </main>
@@ -1079,35 +1098,26 @@
     }
 
     /* ---------------------------------------------------------------------
-       OPTIONAL FIREBASE FIRESTORE SETUP (Uncomment to sync across devices)
+       OPTIONAL FIREBASE FIRESTORE SETUP (Cross-device real-time sync)
        ---------------------------------------------------------------------
        1. Create a free Firebase project at https://console.firebase.google.com
-       2. Enable Cloud Firestore in Test Mode (or with auth rules).
-       3. Include Firebase SDK v10 compat scripts in <head> or module imports:
-          const firebaseConfig = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_PROJECT.firebaseapp.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT.appspot.com",
-            messagingSenderId: "YOUR_SENDER_ID",
-            appId: "YOUR_APP_ID"
-          };
-          firebase.initializeApp(firebaseConfig);
-          const db = firebase.firestore();
-          // Real-time products listener:
-          // db.collection("products").orderBy("createdAt", "desc").onSnapshot(snap => {
-          //   products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          //   renderAll();
-          // });
-          // Real-time store location listener:
-          // db.collection("settings").doc("store").onSnapshot(doc => {
-          //   if (doc.exists) { shopLocation = doc.data().location; renderLocation(); }
-          // });
-          // Real-time custom categories listener:
-          // db.collection("settings").doc("categories").onSnapshot(doc => {
-          //   if (doc.exists && Array.isArray(doc.data().list)) { sellerCategories = doc.data().list; renderCategories(); }
-          // });
+       2. Enable Cloud Firestore and copy your Web App config object.
+       3. Load Firebase compat scripts in <head> and define `window.PARSHAV_DB = firebase.firestore();`
+          (see docs: firebase-app-compat.js & firebase-firestore-compat.js).
+       4. Replace the commented block below with your own config to enable
+          automatic live updates for ALL visitors across ALL devices.
+          // const firebaseConfig = {
+          //   apiKey: "YOUR_API_KEY",
+          //   authDomain: "YOUR_PROJECT.firebaseapp.com",
+          //   projectId: "YOUR_PROJECT_ID",
+          //   storageBucket: "YOUR_PROJECT.appspot.com",
+          //   messagingSenderId: "YOUR_SENDER_ID",
+          //   appId: "YOUR_APP_ID"
+          // };
+          // firebase.initializeApp(firebaseConfig);
+          // window.PARSHAV_DB = firebase.firestore();
        --------------------------------------------------------------------- */
+    const cloudDb = (typeof window !== "undefined" && window.PARSHAV_DB) ? window.PARSHAV_DB : null;
 
     // Crisp offline SVG data-URI illustrations so the catalog works with zero external assets
     function makeTricolorArt(title, accent) {
@@ -1267,51 +1277,155 @@
 
     let sellerCategories = loadCategories();
 
-    function broadcastUpdate(type) {
-      if (syncChannel) syncChannel.postMessage({ type, ts: Date.now() });
+    function safeSetStorage(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (err) {
+        if (err && (err.name === "QuotaExceededError" || err.code === 22)) {
+          showToast("Browser storage is full! Use an image URL or delete old photos.");
+        } else {
+          showToast("Could not save changes to browser storage.");
+        }
+        return false;
+      }
     }
 
-    function saveProducts(next) {
+    function updateSyncBadge() {
+      const badge = document.getElementById("liveSyncBadge");
+      const text = document.getElementById("liveSyncText");
+      if (!badge || !text) return;
+      if (cloudDb) {
+        badge.classList.remove("local");
+        text.textContent = "Cloud Live Sync";
+        badge.title = "Real-time cloud sync is active across all visitors and devices.";
+      } else {
+        badge.classList.add("local");
+        text.textContent = "Local Browser Sync";
+        badge.title = "Changes sync live across tabs in this browser. Connect a cloud database for cross-device live sync.";
+      }
+    }
+
+    function broadcastUpdate(type, payload) {
+      if (syncChannel) {
+        try {
+          syncChannel.postMessage({ type, payload, ts: Date.now() });
+        } catch (e) {}
+      }
+    }
+
+    function saveProducts(next, changedItem, deletedId) {
+      const serialized = JSON.stringify(next);
+      if (!safeSetStorage(STORAGE_KEY_PRODUCTS, serialized) && !cloudDb) {
+        return false;
+      }
       products = next;
-      localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
-      broadcastUpdate("products");
+      broadcastUpdate("products", products);
+      if (cloudDb) {
+        try {
+          if (deletedId) {
+            cloudDb.collection("products").doc(String(deletedId)).delete().catch(() => {});
+          } else if (changedItem) {
+            cloudDb.collection("products").doc(String(changedItem.id)).set(changedItem).catch(() => {});
+          }
+        } catch (e) {}
+      }
       renderAll();
+      return true;
     }
 
     function saveLocation(nextLoc) {
       shopLocation = nextLoc;
-      localStorage.setItem(STORAGE_KEY_LOCATION, shopLocation);
-      broadcastUpdate("location");
+      safeSetStorage(STORAGE_KEY_LOCATION, shopLocation);
+      broadcastUpdate("location", shopLocation);
+      if (cloudDb) {
+        try {
+          cloudDb.collection("settings").doc("store").set({ location: shopLocation, updatedAt: Date.now() }).catch(() => {});
+        } catch (e) {}
+      }
       renderLocation();
     }
 
     function saveCategories(nextCats) {
       sellerCategories = nextCats;
-      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(sellerCategories));
+      safeSetStorage(STORAGE_KEY_CATEGORIES, JSON.stringify(sellerCategories));
       if (selectedCategory !== "Home" && selectedCategory !== "All Items" && !sellerCategories.includes(selectedCategory)) {
         selectedCategory = "All Items";
       }
-      broadcastUpdate("categories");
+      broadcastUpdate("categories", sellerCategories);
+      if (cloudDb) {
+        try {
+          cloudDb.collection("settings").doc("categories").set({ list: sellerCategories, updatedAt: Date.now() }).catch(() => {});
+        } catch (e) {}
+      }
       renderAll();
     }
 
-    // Listen for instant updates from other browser tabs
+    function reloadFromStorage() {
+      products = loadProducts();
+      shopLocation = loadLocation();
+      sellerCategories = loadCategories();
+      renderAll();
+    }
+
+    // Listen for instant updates from other browser tabs (direct payload avoids storage race conditions)
     if (syncChannel) {
-      syncChannel.onmessage = () => {
-        products = loadProducts();
-        shopLocation = loadLocation();
-        sellerCategories = loadCategories();
-        renderAll();
+      syncChannel.onmessage = (ev) => {
+        const msg = ev && ev.data ? ev.data : {};
+        if (msg.type === "products" && Array.isArray(msg.payload)) {
+          products = msg.payload;
+          renderProducts();
+          renderInventory();
+        } else if (msg.type === "location" && typeof msg.payload === "string") {
+          shopLocation = msg.payload;
+          renderLocation();
+        } else if (msg.type === "categories" && Array.isArray(msg.payload) && msg.payload.length > 0) {
+          sellerCategories = msg.payload;
+          if (selectedCategory !== "Home" && selectedCategory !== "All Items" && !sellerCategories.includes(selectedCategory)) {
+            selectedCategory = "All Items";
+          }
+          renderCategories();
+          renderProducts();
+        } else {
+          reloadFromStorage();
+        }
       };
     }
     window.addEventListener("storage", (e) => {
-      if (e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES) {
-        products = loadProducts();
-        shopLocation = loadLocation();
-        sellerCategories = loadCategories();
-        renderAll();
+      if (!e.key || e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES) {
+        reloadFromStorage();
       }
     });
+    // Refresh immediately when switching back to a backgrounded tab (important on mobile browsers)
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !cloudDb) reloadFromStorage();
+    });
+    window.addEventListener("focus", () => {
+      if (!cloudDb) reloadFromStorage();
+    });
+
+    // Optional real-time Firestore listeners if owner configured window.PARSHAV_DB
+    if (cloudDb) {
+      try {
+        cloudDb.collection("products").orderBy("createdAt", "desc").onSnapshot(snap => {
+          products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAll();
+        });
+        cloudDb.collection("settings").doc("store").onSnapshot(doc => {
+          if (doc.exists && doc.data().location) {
+            shopLocation = doc.data().location;
+            renderLocation();
+          }
+        });
+        cloudDb.collection("settings").doc("categories").onSnapshot(doc => {
+          if (doc.exists && Array.isArray(doc.data().list) && doc.data().list.length > 0) {
+            sellerCategories = doc.data().list;
+            renderCategories();
+            renderProducts();
+          }
+        });
+      } catch (e) {}
+    }
 
     // ---- Toast ----
     let toastTimer = null;
@@ -1332,14 +1446,18 @@
           const img = new Image();
           img.onerror = () => reject(new Error("Invalid image file."));
           img.onload = () => {
-            const maxW = 720;
+            const maxW = 560;
             const scale = Math.min(1, maxW / img.width);
             const canvas = document.createElement("canvas");
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
+            let dataUrl = canvas.toDataURL("image/jpeg", 0.68);
+            if (dataUrl.length > 160000) {
+              dataUrl = canvas.toDataURL("image/jpeg", 0.5);
+            }
+            resolve(dataUrl);
           };
           img.src = ev.target.result;
         };
@@ -1357,6 +1475,8 @@
       document.getElementById("drawerLocationText").textContent = shopLocation;
       const contactLoc = document.getElementById("contactSectionLocation");
       if (contactLoc) contactLoc.textContent = shopLocation;
+      const detailLoc = document.getElementById("detailLocation");
+      if (detailLoc) detailLoc.textContent = shopLocation;
 
       ["headerLocationLink", "openMapsBtn", "mapClickOverlay", "modalMapsLink"].forEach(id => {
         const el = document.getElementById(id);
@@ -1491,6 +1611,7 @@
     }
 
     function renderAll() {
+      updateSyncBadge();
       renderLocation();
       renderCategories();
       renderProducts();
@@ -1657,18 +1778,22 @@
     });
 
     // Save Store Location
-    document.getElementById("saveLocationBtn").addEventListener("click", () => {
+    function handleSaveLocation() {
       const val = document.getElementById("ownerLocationInput").value.trim();
       if (!val) {
         showToast("Please enter a store location");
         return;
       }
       saveLocation(val);
-      showToast("Store location updated live!");
+      showToast(cloudDb ? "Store location updated for all visitors!" : "Location updated in this browser!");
+    }
+    document.getElementById("saveLocationBtn").addEventListener("click", handleSaveLocation);
+    document.getElementById("ownerLocationInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); handleSaveLocation(); }
     });
 
     // Owner Custom Category Add / Remove
-    document.getElementById("addCategoryBtn").addEventListener("click", () => {
+    function handleAddCategory() {
       const input = document.getElementById("newCategoryInput");
       const errEl = document.getElementById("catFormError");
       const val = input.value.trim();
@@ -1687,7 +1812,11 @@
       saveCategories([...sellerCategories, val]);
       input.value = "";
       document.getElementById("prodCategory").value = val;
-      showToast("Category \"" + val + "\" added live!");
+      showToast("Category \"" + val + "\" added!");
+    }
+    document.getElementById("addCategoryBtn").addEventListener("click", handleAddCategory);
+    document.getElementById("newCategoryInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); handleAddCategory(); }
     });
     document.getElementById("ownerCategoryChips").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-del-cat]");
@@ -1723,7 +1852,7 @@
       const errEl = document.getElementById("productFormError");
       const name = document.getElementById("prodName").value.trim();
       const price = Number(document.getElementById("prodPrice").value);
-      const category = document.getElementById("prodCategory").value;
+      const category = document.getElementById("prodCategory").value || sellerCategories[0] || "Flags & Banners";
       const desc = document.getElementById("prodDesc").value.trim();
       const urlVal = document.getElementById("prodImageUrl").value.trim();
 
@@ -1743,15 +1872,19 @@
       const imgFinal = uploadedBase64 || urlVal || (existing ? existing.image : makeTricolorArt(category.toUpperCase(), "#000080"));
 
       if (existing) {
-        const updated = products.map(p => p.id === editingId ? { ...p, name, price, category, desc, image: imgFinal } : p);
-        saveProducts(updated);
-        showToast("Updated \"" + name + "\" live!");
+        const updatedItem = { ...existing, name, price, category, desc, image: imgFinal };
+        const updated = products.map(p => p.id === editingId ? updatedItem : p);
+        if (saveProducts(updated, updatedItem, null)) {
+          showToast(cloudDb ? "Updated \"" + name + "\" for all visitors!" : "Updated \"" + name + "\"!");
+          resetProductForm();
+        }
       } else {
         const newItem = { id: "p_" + Date.now(), name, price, category, desc, image: imgFinal, createdAt: Date.now() };
-        saveProducts([newItem, ...products]);
-        showToast("Published \"" + name + "\" live!");
+        if (saveProducts([newItem, ...products], newItem, null)) {
+          showToast(cloudDb ? "Published \"" + name + "\" for all visitors!" : "Published \"" + name + "\"!");
+          resetProductForm();
+        }
       }
-      resetProductForm();
     });
 
     // Inventory Edit / Delete
@@ -1764,7 +1897,8 @@
         uploadedBase64 = "";
         document.getElementById("prodName").value = item.name;
         document.getElementById("prodPrice").value = item.price;
-        document.getElementById("prodCategory").value = item.category;
+        const catSelect = document.getElementById("prodCategory");
+        catSelect.value = sellerCategories.includes(item.category) ? item.category : (sellerCategories[0] || "");
         document.getElementById("prodDesc").value = item.desc;
         document.getElementById("prodImageUrl").value = /^https?:\/\//i.test(item.image) ? item.image : "";
         const prev = document.getElementById("uploadPreview");
@@ -1781,9 +1915,51 @@
         const id = delBtn.getAttribute("data-del-id");
         const item = products.find(p => p.id === id);
         if (!item || !confirm(`Delete "${item.name}" from the live catalog?`)) return;
-        saveProducts(products.filter(p => p.id !== id));
-        if (editingId === id) resetProductForm();
-        showToast("Product removed");
+        if (saveProducts(products.filter(p => p.id !== id), null, id)) {
+          if (editingId === id) resetProductForm();
+          showToast("Product removed");
+        }
+      }
+    });
+
+    // Backup / Cross-Device Export & Import
+    document.getElementById("exportCatalogBtn").addEventListener("click", () => {
+      const snapshot = {
+        exportedAt: new Date().toISOString(),
+        shopLocation,
+        sellerCategories,
+        products
+      };
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "parshav-sales-catalog.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Exported parshav-sales-catalog.json");
+    });
+
+    document.getElementById("importCatalogInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (typeof data.shopLocation === "string" && data.shopLocation.trim()) {
+          saveLocation(data.shopLocation.trim());
+        }
+        if (Array.isArray(data.sellerCategories) && data.sellerCategories.length > 0) {
+          saveCategories(data.sellerCategories.map(String).filter(Boolean));
+        }
+        if (Array.isArray(data.products)) {
+          saveProducts(data.products, null, null);
+        }
+        showToast("Catalog imported and updated live!");
+      } catch (err) {
+        showToast("Invalid catalog JSON file.");
       }
     });
 
