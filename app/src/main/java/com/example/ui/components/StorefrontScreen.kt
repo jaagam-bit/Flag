@@ -99,6 +99,7 @@ fun StorefrontScreen(
     products: List<ProductEntity>,
     totalCatalogCount: Int,
     selectedCategory: String,
+    filterTabs: List<String>,
     searchQuery: String,
     shopLocation: String,
     scrollToTopTrigger: Int,
@@ -125,9 +126,9 @@ fun StorefrontScreen(
     }
 
     // Reset grid scroll cleanly to top whenever the selected category changes
-    LaunchedEffect(selectedCategory) {
+    LaunchedEffect(selectedCategory, filterTabs) {
         gridState.scrollToItem(0)
-        val idx = ProductCategories.allFilterTabs.indexOf(selectedCategory)
+        val idx = filterTabs.indexOf(selectedCategory)
         if (idx >= 0) categoryRowState.animateScrollToItem(idx)
     }
 
@@ -147,7 +148,7 @@ fun StorefrontScreen(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(ProductCategories.allFilterTabs, key = { it }) { category ->
+                items(filterTabs, key = { it }) { category ->
                     val selected = category == selectedCategory
                     FilterChip(
                         selected = selected,

@@ -831,9 +831,21 @@
         </div>
       </div>
 
-      <!-- 2. Upload / Edit Product -->
+      <!-- 2. Manage Item Categories -->
       <div class="panel">
-        <h3 id="formTitle">2. Upload New Product</h3>
+        <h3>2. Manage Item Categories</h3>
+        <p class="panel-note">Create your own categories (e.g. Car Flags, Ethnic Wear). They appear instantly in the top bar, menu, and upload dropdown.</p>
+        <div id="catFormError" class="form-error hidden"></div>
+        <div class="loc-row" style="margin-bottom:12px;">
+          <input type="text" id="newCategoryInput" placeholder="e.g. Car Flags &amp; Stickers" />
+          <button type="button" class="btn btn-green" id="addCategoryBtn">+ Add Category</button>
+        </div>
+        <div id="ownerCategoryChips" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+
+      <!-- 3. Upload / Edit Product -->
+      <div class="panel">
+        <h3 id="formTitle">3. Upload New Product</h3>
         <p class="panel-note">Fill in product details and attach a compressed photo or image URL.</p>
         <div id="productFormError" class="form-error hidden"></div>
         <form id="productForm" novalidate>
@@ -879,9 +891,9 @@
         </form>
       </div>
 
-      <!-- 3. Manage Existing Inventory -->
+      <!-- 4. Manage Existing Inventory -->
       <div class="panel">
-        <h3>3. Live Catalog Inventory (<span id="invCount">0</span>)</h3>
+        <h3>4. Live Catalog Inventory (<span id="invCount">0</span>)</h3>
         <div class="inv-list" id="inventoryList"></div>
       </div>
     </section>
@@ -945,17 +957,20 @@
 
     const STORAGE_KEY_PRODUCTS = "parshav_sales_products_v1";
     const STORAGE_KEY_LOCATION = "parshav_sales_location_v1";
+    const STORAGE_KEY_CATEGORIES = "parshav_sales_categories_v1";
     const DEFAULT_LOCATION = "Chandni Chowk, Delhi";
 
-    const CATEGORIES = [
-      "Home",
-      "All Items",
+    const DEFAULT_SELLER_CATEGORIES = [
       "Flags & Banners",
       "Home & Office Decor",
       "Badges & Accessories",
       "Balloons & Garlands",
       "Festive Combo Packs"
     ];
+
+    function getAllFilterTabs() {
+      return ["Home", "All Items", ...sellerCategories];
+    }
 
     /* ---------------------------------------------------------------------
        OPTIONAL FIREBASE FIRESTORE SETUP (Uncomment to sync across devices)
@@ -1128,6 +1143,20 @@
       return localStorage.getItem(STORAGE_KEY_LOCATION) || DEFAULT_LOCATION;
     }
 
+    function loadCategories() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CATEGORIES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(DEFAULT_SELLER_CATEGORIES));
+      return [...DEFAULT_SELLER_CATEGORIES];
+    }
+
+    let sellerCategories = loadCategories();
+
     function broadcastUpdate(type) {
       if (syncChannel) syncChannel.postMessage({ type, ts: Date.now() });
     }
@@ -1146,18 +1175,30 @@
       renderLocation();
     }
 
+    function saveCategories(nextCats) {
+      sellerCategories = nextCats;
+      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(sellerCategories));
+      if (selectedCategory !== "Home" && selectedCategory !== "All Items" && !sellerCategories.includes(selectedCategory)) {
+        selectedCategory = "All Items";
+      }
+      broadcastUpdate("categories");
+      renderAll();
+    }
+
     // Listen for instant updates from other browser tabs
     if (syncChannel) {
       syncChannel.onmessage = () => {
         products = loadProducts();
         shopLocation = loadLocation();
+        sellerCategories = loadCategories();
         renderAll();
       };
     }
     window.addEventListener("storage", (e) => {
-      if (e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION) {
+      if (e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES) {
         products = loadProducts();
         shopLocation = loadLocation();
+        sellerCategories = loadCategories();
         renderAll();
       }
     });
@@ -1205,16 +1246,36 @@
     }
 
     function renderCategories() {
+      const tabs = getAllFilterTabs();
       const strip = document.getElementById("categoryStrip");
       const drawer = document.getElementById("drawerNavList");
-      strip.innerHTML = CATEGORIES.map(cat =>
+      strip.innerHTML = tabs.map(cat =>
         `<button type="button" class="cat-btn ${cat === selectedCategory ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
       ).join("");
 
       drawer.innerHTML = `<div class="drawer-label">Browse Categories</div>` +
-        CATEGORIES.map(cat =>
+        tabs.map(cat =>
           `<button type="button" class="drawer-item ${cat === selectedCategory ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
         ).join("");
+
+      // Keep upload/edit dropdown synced with custom categories
+      const select = document.getElementById("prodCategory");
+      const prevVal = select.value;
+      select.innerHTML = sellerCategories.map(cat =>
+        `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`
+      ).join("");
+      if (sellerCategories.includes(prevVal)) select.value = prevVal;
+
+      // Render removable chips inside Owner Dashboard
+      const chipsWrap = document.getElementById("ownerCategoryChips");
+      if (chipsWrap) {
+        chipsWrap.innerHTML = sellerCategories.map(cat => `
+          <span style="display:inline-flex;align-items:center;gap:6px;background:var(--navy-soft);color:var(--navy);border:1px solid #C8D2EE;border-radius:999px;padding:5px 10px 5px 12px;font-size:0.82rem;font-weight:600;">
+            <span>${escapeHtml(cat)}</span>
+            <button type="button" data-del-cat="${escapeHtml(cat)}" aria-label="Remove ${escapeHtml(cat)}" style="border:none;background:transparent;color:var(--danger);font-weight:800;font-size:0.95rem;line-height:1;padding:0 2px;">&times;</button>
+          </span>
+        `).join("");
+      }
     }
 
     function renderProducts() {
@@ -1350,7 +1411,7 @@
       document.getElementById("productForm").reset();
       document.getElementById("uploadPreview").classList.add("hidden");
       document.getElementById("productFormError").classList.add("hidden");
-      document.getElementById("formTitle").textContent = "2. Upload New Product";
+      document.getElementById("formTitle").textContent = "3. Upload New Product";
       document.getElementById("submitProductBtn").textContent = "Publish Live";
     }
 
@@ -1468,6 +1529,41 @@
       showToast("Store location updated live!");
     });
 
+    // Owner Custom Category Add / Remove
+    document.getElementById("addCategoryBtn").addEventListener("click", () => {
+      const input = document.getElementById("newCategoryInput");
+      const errEl = document.getElementById("catFormError");
+      const val = input.value.trim();
+      if (!val) {
+        errEl.textContent = "Please enter a category name.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (val.toLowerCase() === "home" || val.toLowerCase() === "all items" ||
+          sellerCategories.some(c => c.toLowerCase() === val.toLowerCase())) {
+        errEl.textContent = "That category already exists.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      errEl.classList.add("hidden");
+      saveCategories([...sellerCategories, val]);
+      input.value = "";
+      document.getElementById("prodCategory").value = val;
+      showToast("Category \"" + val + "\" added live!");
+    });
+    document.getElementById("ownerCategoryChips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del-cat]");
+      if (!btn) return;
+      if (sellerCategories.length <= 1) {
+        showToast("Keep at least one category");
+        return;
+      }
+      const cat = btn.getAttribute("data-del-cat");
+      if (!confirm(`Remove category "${cat}"? Existing items stay in All Items.`)) return;
+      saveCategories(sellerCategories.filter(c => c !== cat));
+      showToast("Removed category \"" + cat + "\"");
+    });
+
     // Compressed Photo Upload
     document.getElementById("prodImageFile").addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
@@ -1536,7 +1632,7 @@
         const prev = document.getElementById("uploadPreview");
         prev.src = safeImageUrl(item.image, item.category.toUpperCase());
         prev.classList.remove("hidden");
-        document.getElementById("formTitle").textContent = "2. Edit Product";
+        document.getElementById("formTitle").textContent = "3. Edit Product";
         document.getElementById("submitProductBtn").textContent = "Save Changes";
         window.scrollTo({ top: 120, behavior: "smooth" });
         return;

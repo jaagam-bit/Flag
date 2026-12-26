@@ -133,6 +133,7 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
         drawerContent = {
             CategoryDrawerContent(
                 selectedCategory = state.selectedCategory,
+                filterTabs = state.filterTabs,
                 shopLocation = state.shopLocation,
                 isOwnerLoggedIn = state.isOwnerLoggedIn,
                 onSelectCategory = { category ->
@@ -202,6 +203,7 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                                     products = state.filteredProducts,
                                     totalCatalogCount = state.allProducts.size,
                                     selectedCategory = state.selectedCategory,
+                                    filterTabs = state.filterTabs,
                                     searchQuery = state.searchQuery,
                                     shopLocation = state.shopLocation,
                                     scrollToTopTrigger = state.scrollToTopTrigger,
@@ -217,10 +219,13 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                             SellerDashboardScreen(
                                 products = state.allProducts,
                                 shopLocation = state.shopLocation,
+                                sellerCategories = state.sellerCategories,
                                 editingProduct = state.editingProduct,
                                 onBackToStorefront = viewModel::navigateToStorefront,
                                 onLogout = viewModel::logoutOwner,
                                 onSaveLocation = viewModel::updateShopLocation,
+                                onAddCategory = viewModel::addCustomCategory,
+                                onRemoveCategory = viewModel::removeCustomCategory,
                                 onStartEdit = viewModel::startEditingProduct,
                                 onClearEdit = viewModel::clearEditingProduct,
                                 onRequestDelete = viewModel::requestDeleteProduct,
@@ -264,6 +269,7 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
 @Composable
 private fun CategoryDrawerContent(
     selectedCategory: String,
+    filterTabs: List<String>,
     shopLocation: String,
     isOwnerLoggedIn: Boolean,
     onSelectCategory: (String) -> Unit,
@@ -338,7 +344,7 @@ private fun CategoryDrawerContent(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
 
-                ProductCategories.allFilterTabs.forEach { category ->
+                filterTabs.forEach { category ->
                     val selected = category == selectedCategory
                     NavigationDrawerItem(
                         label = {

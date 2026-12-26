@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,7 +34,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
@@ -230,15 +235,18 @@ fun OwnerLoginDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SellerDashboardScreen(
     products: List<ProductEntity>,
     shopLocation: String,
+    sellerCategories: List<String>,
     editingProduct: ProductEntity?,
     onBackToStorefront: () -> Unit,
     onLogout: () -> Unit,
     onSaveLocation: (String) -> Unit,
+    onAddCategory: (String) -> String?,
+    onRemoveCategory: (String) -> Unit,
     onStartEdit: (ProductEntity) -> Unit,
     onClearEdit: () -> Unit,
     onRequestDelete: (ProductEntity) -> Unit,
@@ -258,9 +266,14 @@ fun SellerDashboardScreen(
     var locationInput by remember(shopLocation) { mutableStateOf(shopLocation) }
     var locationError by remember { mutableStateOf<String?>(null) }
 
+    var newCategoryInput by remember { mutableStateOf("") }
+    var categoryError by remember { mutableStateOf<String?>(null) }
+
     var name by remember { mutableStateOf("") }
     var priceText by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf(ProductCategories.FLAGS) }
+    var category by remember(sellerCategories) {
+        mutableStateOf(sellerCategories.firstOrNull() ?: ProductCategories.FLAGS)
+    }
     var description by remember { mutableStateOf("") }
     var imageUrl by remember { mutableStateOf("") }
     var pickedPhotoUri by remember { mutableStateOf<Uri?>(null) }
@@ -459,7 +472,131 @@ fun SellerDashboardScreen(
                 }
             }
 
-            // 2. Upload / Edit Product Form Card
+            // 2. Manage Item Categories Card
+            item(key = "categories_card") {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, CardBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(16.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.Category,
+                                contentDescription = null,
+                                tint = EmeraldGreen,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Manage Item Categories",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = AshokaNavy,
+                            )
+                        }
+                        Text(
+                            text = "Add your own categories. They appear immediately in the top strip, menu drawer, and product dropdown.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextMuted,
+                        )
+                        if (categoryError != null) {
+                            Text(
+                                text = categoryError!!,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ErrorRed,
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedTextField(
+                                value = newCategoryInput,
+                                onValueChange = {
+                                    newCategoryInput = it
+                                    categoryError = null
+                                },
+                                placeholder = { Text("e.g. Car Flags & Stickers") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("seller_new_category_input"),
+                            )
+                            Button(
+                                onClick = {
+                                    val error = onAddCategory(newCategoryInput)
+                                    if (error != null) {
+                                        categoryError = error
+                                    } else {
+                                        category = newCategoryInput.trim()
+                                        newCategoryInput = ""
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = EmeraldGreen,
+                                    contentColor = PureWhite,
+                                ),
+                                modifier = Modifier
+                                    .height(52.dp)
+                                    .testTag("seller_add_category_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Add")
+                            }
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            sellerCategories.forEach { catName ->
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = AshokaNavySoft,
+                                    border = BorderStroke(1.dp, CardBorder),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(start = 12.dp, end = 2.dp),
+                                    ) {
+                                        Text(
+                                            text = catName,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = AshokaNavy,
+                                        )
+                                        IconButton(
+                                            onClick = { onRemoveCategory(catName) },
+                                            modifier = Modifier.testTag("remove_cat_${catName.replace(" ", "_").lowercase()}"),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Close,
+                                                contentDescription = "Remove $catName",
+                                                tint = ErrorRed,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Upload / Edit Product Form Card
             item(key = "product_form") {
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -569,7 +706,7 @@ fun SellerDashboardScreen(
                                     expanded = categoryExpanded,
                                     onDismissRequest = { categoryExpanded = false },
                                 ) {
-                                    ProductCategories.sellerCategories.forEach { option ->
+                                    sellerCategories.forEach { option ->
                                         DropdownMenuItem(
                                             text = { Text(option) },
                                             onClick = {

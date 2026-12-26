@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 
 enum class AppScreen {
     STOREFRONT,
@@ -32,6 +33,8 @@ data class MarketplaceUiState(
     val searchQuery: String = "",
     val selectedCategory: String = ProductCategories.HOME,
     val shopLocation: String = MarketplaceViewModel.DEFAULT_LOCATION,
+    val sellerCategories: List<String> = ProductCategories.sellerCategories,
+    val filterTabs: List<String> = ProductCategories.allFilterTabs,
     val allProducts: List<ProductEntity> = emptyList(),
     val filteredProducts: List<ProductEntity> = emptyList(),
     val isOwnerLoggedIn: Boolean = false,
@@ -53,6 +56,7 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     private val shopLocation = MutableStateFlow(
         prefs.getString(KEY_SHOP_LOCATION, DEFAULT_LOCATION).orEmpty().ifBlank { DEFAULT_LOCATION }
     )
+    private val sellerCategories = MutableStateFlow(loadSavedCategories())
     private val isOwnerLoggedIn = MutableStateFlow(false)
     private val showLoginDialog = MutableStateFlow(false)
     private val loginError = MutableStateFlow<String?>(null)
@@ -64,11 +68,29 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     private val _toastMessage = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val toastMessage: SharedFlow<String> = _toastMessage.asSharedFlow()
 
+    private fun loadSavedCategories(): List<String> {
+        val raw = prefs.getString(KEY_CATEGORIES_JSON, null) ?: return ProductCategories.sellerCategories
+        return runCatching {
+            val arr = JSONArray(raw)
+            val list = (0 until arr.length()).mapNotNull { i ->
+                arr.optString(i).trim().takeIf { it.isNotEmpty() }
+            }
+            if (list.isNotEmpty()) list else ProductCategories.sellerCategories
+        }.getOrDefault(ProductCategories.sellerCategories)
+    }
+
+    private fun persistCategories(categories: List<String>) {
+        val arr = JSONArray()
+        categories.forEach { arr.put(it) }
+        prefs.edit().putString(KEY_CATEGORIES_JSON, arr.toString()).apply()
+    }
+
     private val filterState = combine(
         searchQuery,
         selectedCategory,
         repository.allProducts,
-    ) { query, category, products ->
+        sellerCategories,
+    ) { query, category, products, cats ->
         val trimmed = query.trim().lowercase()
         val isAll = category == ProductCategories.HOME || category == ProductCategories.ALL
         val filtered = products.filter { item ->
@@ -79,7 +101,7 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
                 item.category.lowercase().contains(trimmed)
             matchesCat && matchesQuery
         }
-        Triple(products, filtered, category)
+        FilterBundle(products, filtered, category, cats)
     }
 
     private val ownerState = combine(
@@ -110,10 +132,12 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         MarketplaceUiState(
             currentScreen = owner.screen,
             searchQuery = modals.searchQuery,
-            selectedCategory = filters.third,
+            selectedCategory = filters.selectedCategory,
             shopLocation = owner.shopLocation,
-            allProducts = filters.first,
-            filteredProducts = filters.second,
+            sellerCategories = filters.sellerCategories,
+            filterTabs = listOf(ProductCategories.HOME, ProductCategories.ALL) + filters.sellerCategories,
+            allProducts = filters.all,
+            filteredProducts = filters.filtered,
             isOwnerLoggedIn = owner.isOwnerLoggedIn,
             showLoginDialog = owner.showLoginDialog,
             loginError = owner.loginError,
@@ -125,7 +149,11 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = MarketplaceUiState(shopLocation = shopLocation.value),
+        initialValue = MarketplaceUiState(
+            shopLocation = shopLocation.value,
+            sellerCategories = sellerCategories.value,
+            filterTabs = listOf(ProductCategories.HOME, ProductCategories.ALL) + sellerCategories.value,
+        ),
     )
 
     init {
@@ -145,6 +173,37 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
             searchQuery.value = ""
             scrollToTopTrigger.value += 1
         }
+    }
+
+    fun addCustomCategory(rawName: String): String? {
+        val cleaned = rawName.trim()
+        if (cleaned.isEmpty()) return "Enter a category name."
+        if (cleaned.equals(ProductCategories.HOME, ignoreCase = true) ||
+            cleaned.equals(ProductCategories.ALL, ignoreCase = true) ||
+            sellerCategories.value.any { it.equals(cleaned, ignoreCase = true) }
+        ) {
+            return "That category already exists."
+        }
+        val next = sellerCategories.value + cleaned
+        sellerCategories.value = next
+        persistCategories(next)
+        _toastMessage.tryEmit("Category \"$cleaned\" added live!")
+        return null
+    }
+
+    fun removeCustomCategory(category: String) {
+        val current = sellerCategories.value
+        if (current.size <= 1) {
+            _toastMessage.tryEmit("Keep at least one category")
+            return
+        }
+        val next = current.filterNot { it == category }
+        sellerCategories.value = next
+        persistCategories(next)
+        if (selectedCategory.value == category) {
+            selectedCategory.value = ProductCategories.ALL
+        }
+        _toastMessage.tryEmit("Removed category \"$category\"")
     }
 
     fun goHome() {
@@ -305,6 +364,13 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    private data class FilterBundle(
+        val all: List<ProductEntity>,
+        val filtered: List<ProductEntity>,
+        val selectedCategory: String,
+        val sellerCategories: List<String>,
+    )
+
     private data class OwnerBundle(
         val screen: AppScreen,
         val isOwnerLoggedIn: Boolean,
@@ -324,6 +390,7 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     companion object {
         private const val PREFS_NAME = "parshav_store_prefs"
         private const val KEY_SHOP_LOCATION = "shop_location"
+        private const val KEY_CATEGORIES_JSON = "custom_categories_json"
         const val DEFAULT_LOCATION = "Chandni Chowk, Delhi"
         const val DEMO_ADMIN_USER = "admin"
         const val DEMO_ADMIN_PASS = "password123"
