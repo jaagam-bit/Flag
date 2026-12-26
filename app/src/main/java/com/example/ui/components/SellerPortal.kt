@@ -14,10 +14,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -364,12 +365,19 @@ fun SellerDashboardScreen(
             TricolorAccentRibbon(height = 3.dp)
         }
 
+        val bottomNavInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         LazyColumn(
-            contentPadding = PaddingValues(14.dp),
+            userScrollEnabled = true,
+            contentPadding = PaddingValues(
+                start = 14.dp,
+                end = 14.dp,
+                top = 14.dp,
+                bottom = bottomNavInset + 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
+                .weight(1f)
+                .fillMaxWidth(),
         ) {
             // 1. Set / Update Business Location Card
             item(key = "location_card") {

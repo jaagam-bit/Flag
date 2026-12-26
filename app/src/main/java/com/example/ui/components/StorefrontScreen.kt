@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,10 +12,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,9 +29,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.SearchOff
@@ -34,16 +42,23 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,11 +108,27 @@ fun StorefrontScreen(
     modifier: Modifier = Modifier,
 ) {
     val gridState = rememberLazyGridState()
+    val categoryRowState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val bottomNavInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val showScrollTop by remember {
+        derivedStateOf {
+            gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 140
+        }
+    }
 
     LaunchedEffect(scrollToTopTrigger) {
         if (scrollToTopTrigger > 0) {
-            gridState.scrollToItem(0)
+            gridState.animateScrollToItem(0)
+            categoryRowState.animateScrollToItem(0)
         }
+    }
+
+    // Reset grid scroll cleanly to top whenever the selected category changes
+    LaunchedEffect(selectedCategory) {
+        gridState.scrollToItem(0)
+        val idx = ProductCategories.allFilterTabs.indexOf(selectedCategory)
+        if (idx >= 0) categoryRowState.animateScrollToItem(idx)
     }
 
     Column(
@@ -112,6 +143,7 @@ fun StorefrontScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             LazyRow(
+                state = categoryRowState,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -146,87 +178,144 @@ fun StorefrontScreen(
             }
         }
 
-        LazyVerticalGrid(
-            state = gridState,
-            columns = GridCells.Adaptive(minSize = 166.dp),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .testTag("product_grid"),
+                .weight(1f)
+                .fillMaxWidth(),
         ) {
-            // Compact Republic Day Banner (shown on Home / All Items)
-            if (selectedCategory == ProductCategories.HOME && searchQuery.isBlank()) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "hero_banner") {
-                    RepublicDayCatalogBanner(
-                        shopLocation = shopLocation,
-                        totalItems = totalCatalogCount,
-                    )
-                }
-            }
-
-            // Section Status Strip
-            item(span = { GridItemSpan(maxLineSpan) }, key = "status_strip") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp, vertical = 2.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = when (selectedCategory) {
-                                ProductCategories.HOME -> "Republic Day Catalog"
-                                ProductCategories.ALL -> "All Items"
-                                else -> selectedCategory
-                            },
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = TextPrimary,
-                        )
-                        Text(
-                            text = "${products.size} ${if (products.size == 1) "product" else "products"} in showcase",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextMuted,
+            LazyVerticalGrid(
+                state = gridState,
+                userScrollEnabled = true,
+                columns = GridCells.Adaptive(minSize = 166.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 12.dp,
+                    bottom = bottomNavInset + 84.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("product_grid"),
+            ) {
+                // Compact Republic Day Banner (shown on Home)
+                if (selectedCategory == ProductCategories.HOME && searchQuery.isBlank()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "hero_banner") {
+                        RepublicDayCatalogBanner(
+                            shopLocation = shopLocation,
+                            totalItems = totalCatalogCount,
                         )
                     }
+                }
 
+                // Section Status Strip
+                item(span = { GridItemSpan(maxLineSpan) }, key = "status_strip") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(EmeraldSoft)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .fillMaxWidth()
+                            .padding(horizontal = 2.dp, vertical = 2.dp),
                     ) {
-                        Box(
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = when (selectedCategory) {
+                                    ProductCategories.HOME -> "Republic Day Catalog"
+                                    ProductCategories.ALL -> "All Items"
+                                    else -> selectedCategory
+                                },
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = TextPrimary,
+                            )
+                            Text(
+                                text = "${products.size} ${if (products.size == 1) "product" else "products"} in showcase",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextMuted,
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(EmeraldGreen),
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(EmeraldSoft)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldGreen),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.live_sync_active),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EmeraldDark,
+                            )
+                        }
+                    }
+                }
+
+                if (products.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
+                        EmptyCatalogState(
+                            searchQuery = searchQuery,
+                            onClearFilters = onClearFilters,
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.live_sync_active),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = EmeraldDark,
+                    }
+                } else {
+                    items(products, key = { it.id }) { product ->
+                        CatalogProductCard(
+                            product = product,
+                            onClick = { onProductClick(product) },
                         )
+                    }
+
+                    // Clean bottom showcase footer so scrolling feels complete
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "catalog_footer") {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp, bottom = 8.dp),
+                        ) {
+                            Text(
+                                text = "Parshav Sales • $shopLocation",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextMuted,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Showing all ${products.size} matching items",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextMuted,
+                            )
+                        }
                     }
                 }
             }
 
-            if (products.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
-                    EmptyCatalogState(
-                        searchQuery = searchQuery,
-                        onClearFilters = onClearFilters,
-                    )
-                }
-            } else {
-                items(products, key = { it.id }) { product ->
-                    CatalogProductCard(
-                        product = product,
-                        onClick = { onProductClick(product) },
+            // Floating Back-to-Top button when scrolled down
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showScrollTop,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = bottomNavInset + 16.dp),
+            ) {
+                SmallFloatingActionButton(
+                    onClick = { scope.launch { gridState.animateScrollToItem(0) } },
+                    containerColor = AshokaNavy,
+                    contentColor = PureWhite,
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+                    modifier = Modifier.testTag("scroll_to_top_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ArrowUpward,
+                        contentDescription = "Scroll to top",
                     )
                 }
             }

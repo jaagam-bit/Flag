@@ -208,9 +208,7 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                                     onCategorySelected = viewModel::onCategorySelected,
                                     onClearFilters = viewModel::clearFilters,
                                     onProductClick = viewModel::openProductDetail,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .navigationBarsPadding(),
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
                         }
