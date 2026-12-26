@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Publish
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Visibility
@@ -134,30 +133,6 @@ fun OwnerLoginDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                 )
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = SaffronSoft,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Lock,
-                            contentDescription = null,
-                            tint = AshokaNavy,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.demo_hint),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TextPrimary,
-                        )
-                    }
-                }
 
                 if (errorMessage != null) {
                     Surface(

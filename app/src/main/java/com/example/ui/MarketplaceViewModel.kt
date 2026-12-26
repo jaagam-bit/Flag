@@ -257,7 +257,7 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
             currentScreen.value = AppScreen.SELLER_DASHBOARD
             _toastMessage.tryEmit("Signed in to Business Owner Portal")
         } else {
-            loginError.value = "Invalid username or password. Demo: admin / password123"
+            loginError.value = "Invalid username or password."
         }
     }
 
@@ -392,7 +392,7 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         private const val KEY_SHOP_LOCATION = "shop_location"
         private const val KEY_CATEGORIES_JSON = "custom_categories_json"
         const val DEFAULT_LOCATION = "Chandni Chowk, Delhi"
-        const val DEMO_ADMIN_USER = "admin"
-        const val DEMO_ADMIN_PASS = "password123"
+        const val DEMO_ADMIN_USER = "@Ankita"
+        const val DEMO_ADMIN_PASS = "aagamDJ"
     }
 }

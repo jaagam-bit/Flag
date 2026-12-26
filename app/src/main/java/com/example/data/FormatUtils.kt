@@ -9,12 +9,14 @@ import java.util.Locale
 import java.util.UUID
 
 object CurrencyFormatter {
-    private val inrFormat: NumberFormat = NumberFormat.getCurrencyInstance(Locale("en", "IN")).apply {
+    private val inrLocale: Locale = Locale.forLanguageTag("en-IN")
+
+    private val inrFormat: NumberFormat = NumberFormat.getCurrencyInstance(inrLocale).apply {
         maximumFractionDigits = 0
         minimumFractionDigits = 0
     }
 
-    private val inrDecimalFormat: NumberFormat = NumberFormat.getCurrencyInstance(Locale("en", "IN")).apply {
+    private val inrDecimalFormat: NumberFormat = NumberFormat.getCurrencyInstance(inrLocale).apply {
         maximumFractionDigits = 2
         minimumFractionDigits = 2
     }
@@ -22,8 +24,6 @@ object CurrencyFormatter {
     fun formatCompact(amount: Double): String {
         return if (amount % 1.0 == 0.0) inrFormat.format(amount) else inrDecimalFormat.format(amount)
     }
-
-    fun formatWithDecimals(amount: Double): String = inrDecimalFormat.format(amount)
 }
 
 object ProductImageResolver {

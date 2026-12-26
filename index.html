@@ -643,15 +643,6 @@
       margin-bottom: 10px;
     }
     .modal-head h3 { margin: 0; font-size: 1.12rem; color: var(--navy); }
-    .hint-box {
-      background: var(--saffron-soft);
-      border: 1px solid #F5C794;
-      color: var(--text);
-      font-size: 0.8rem;
-      padding: 8px 10px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-    }
     .detail-img {
       width: 100%;
       aspect-ratio: 16 / 10;
@@ -1057,7 +1048,6 @@
         <h3 id="loginModalTitle">Business Owner Login</h3>
         <button type="button" class="search-clear" id="closeLoginModalBtn" aria-label="Close">&times;</button>
       </div>
-      <div class="hint-box">Demo credentials: <strong>admin</strong> / <strong>password123</strong></div>
       <div id="loginError" class="form-error hidden"></div>
       <form id="loginForm" novalidate>
         <div class="field" style="margin-bottom:10px;">
@@ -1099,12 +1089,62 @@
   <script>
     /* =====================================================================
        PARSHAV SALES — LIGHTWEIGHT REAL-TIME CATALOG CONFIGURATION
-       1) Demo Owner Login (change these before publishing online)
+       1) Owner Login (verified via salted SHA-256 hash)
        2) Local Multi-Tab Sync: localStorage + BroadcastChannel + storage event
-       3) Optional Firebase Firestore hooks below for cross-device live sync
+       3) Firebase Firestore hooks below for cross-device live sync
        ===================================================================== */
-    const OWNER_USERNAME = "admin";
-    const OWNER_PASSWORD = "password123"; // <-- Change this password here!
+    const OWNER_SALT = "parshav_salt_26jan";
+    const OWNER_CRED_HASH = "a6a687d7e320143f9b2822e2c3368ef298054c119b32cd76948218e8ed08364f";
+
+    // Compact pure-JS SHA-256 so login works identically on HTTPS, localhost & file://
+    function sha256Hex(str) {
+      const bytes = (typeof TextEncoder !== "undefined")
+        ? new TextEncoder().encode(str)
+        : new Uint8Array([...unescape(encodeURIComponent(str))].map(c => c.charCodeAt(0)));
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const msgLen = bytes.length;
+      const words = [];
+      for (let i = 0; i < msgLen; i++) words[i >> 2] = (words[i >> 2] || 0) | (bytes[i] << (24 - (i & 3) * 8));
+      words[msgLen >> 2] = (words[msgLen >> 2] || 0) | (0x80 << (24 - (msgLen & 3) * 8));
+      const totalWords = (((msgLen + 8) >> 6) + 1) * 16;
+      while (words.length < totalWords) words.push(0);
+      const bitLen = msgLen * 8;
+      words[totalWords - 2] = Math.floor(bitLen / 0x100000000);
+      words[totalWords - 1] = bitLen >>> 0;
+      const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+      const W = new Array(64);
+      for (let i = 0; i < totalWords; i += 16) {
+        for (let t = 0; t < 16; t++) W[t] = words[i + t];
+        for (let t = 16; t < 64; t++) {
+          const s0 = rotr(7, W[t - 15]) ^ rotr(18, W[t - 15]) ^ (W[t - 15] >>> 3);
+          const s1 = rotr(17, W[t - 2]) ^ rotr(19, W[t - 2]) ^ (W[t - 2] >>> 10);
+          W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let t = 0; t < 64; t++) {
+          const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+          const ch = (e & f) ^ ((~e) & g);
+          const T1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+          const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const T2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + T1) >>> 0;
+          d = c; c = b; b = a; a = (T1 + T2) >>> 0;
+        }
+        H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+      }
+      return H.map(x => ("00000000" + x.toString(16)).slice(-8)).join("");
+    }
 
     const STORAGE_KEY_PRODUCTS = "parshav_sales_products_v1";
     const STORAGE_KEY_LOCATION = "parshav_sales_location_v1";
@@ -1269,13 +1309,17 @@
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) return parsed;
         }
+        localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(SEED_PRODUCTS));
       } catch (e) {}
-      localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(SEED_PRODUCTS));
       return [...SEED_PRODUCTS];
     }
 
     function loadLocation() {
-      return localStorage.getItem(STORAGE_KEY_LOCATION) || DEFAULT_LOCATION;
+      try {
+        return localStorage.getItem(STORAGE_KEY_LOCATION) || DEFAULT_LOCATION;
+      } catch (e) {
+        return DEFAULT_LOCATION;
+      }
     }
 
     function loadCategories() {
@@ -1285,8 +1329,8 @@
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
+        localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(DEFAULT_SELLER_CATEGORIES));
       } catch (e) {}
-      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(DEFAULT_SELLER_CATEGORIES));
       return [...DEFAULT_SELLER_CATEGORIES];
     }
 
@@ -1604,14 +1648,18 @@
       const isAll = selectedCategory === "Home" || selectedCategory === "All Items";
       const filtered = products
         .filter(p => {
-          const okCat = isAll || p.category === selectedCategory;
+          if (!p) return false;
+          const cat = String(p.category || "");
+          const name = String(p.name || "");
+          const desc = String(p.desc || "");
+          const okCat = isAll || cat === selectedCategory;
           const okQ = !q ||
-            p.name.toLowerCase().includes(q) ||
-            p.desc.toLowerCase().includes(q) ||
-            p.category.toLowerCase().includes(q);
+            name.toLowerCase().includes(q) ||
+            desc.toLowerCase().includes(q) ||
+            cat.toLowerCase().includes(q);
           return okCat && okQ;
         })
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
 
       document.getElementById("heroCountNum").textContent = String(products.length);
       document.getElementById("heroBanner").classList.toggle("hidden", selectedCategory !== "Home" || Boolean(q));
@@ -1631,16 +1679,19 @@
       }
 
       grid.innerHTML = filtered.map(p => {
-        const imgSrc = safeImageUrl(p.image, p.category.toUpperCase());
+        const cat = String(p.category || "Flags & Banners");
+        const name = String(p.name || "Untitled Item");
+        const desc = String(p.desc || "");
+        const imgSrc = safeImageUrl(p.image, cat.toUpperCase());
         return `
           <article class="card" data-view-id="${escapeHtml(p.id)}">
             <div class="card-img-wrap">
-              <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+              <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(name)}" loading="lazy" />
             </div>
             <div class="card-body">
-              <span class="cat-tag">${escapeHtml(p.category)}</span>
-              <h3 class="card-title">${escapeHtml(p.name)}</h3>
-              <p class="card-desc">${escapeHtml(p.desc)}</p>
+              <span class="cat-tag">${escapeHtml(cat)}</span>
+              <h3 class="card-title">${escapeHtml(name)}</h3>
+              <p class="card-desc">${escapeHtml(desc)}</p>
               <div class="card-price">${formatINR(p.price)}</div>
             </div>
           </article>`;
@@ -1650,15 +1701,17 @@
     function renderInventory() {
       document.getElementById("invCount").textContent = String(products.length);
       const list = document.getElementById("inventoryList");
-      const sorted = [...products].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const sorted = [...products].filter(Boolean).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
       list.innerHTML = sorted.map(p => {
-        const imgSrc = safeImageUrl(p.image, p.category.toUpperCase());
+        const cat = String(p.category || "Flags & Banners");
+        const name = String(p.name || "Untitled Item");
+        const imgSrc = safeImageUrl(p.image, cat.toUpperCase());
         return `
           <div class="inv-row">
-            <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(p.name)}" />
+            <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(name)}" />
             <div class="inv-meta">
-              <strong>${escapeHtml(p.name)}</strong>
-              <span>${escapeHtml(p.category)} • ${formatINR(p.price)}</span>
+              <strong>${escapeHtml(name)}</strong>
+              <span>${escapeHtml(cat)} • ${formatINR(p.price)}</span>
             </div>
             <div class="inv-actions">
               <button type="button" class="btn btn-outline" data-edit-id="${escapeHtml(p.id)}">Edit</button>
@@ -1771,14 +1824,16 @@
     document.getElementById("productGrid").addEventListener("click", (e) => {
       const card = e.target.closest("[data-view-id]");
       if (!card) return;
-      const item = products.find(p => p.id === card.getAttribute("data-view-id"));
+      const item = products.find(p => p && p.id === card.getAttribute("data-view-id"));
       if (!item) return;
-      document.getElementById("detailCat").textContent = item.category;
-      document.getElementById("detailImg").src = safeImageUrl(item.image, item.category.toUpperCase());
-      document.getElementById("detailImg").alt = item.name;
-      document.getElementById("detailTitle").textContent = item.name;
+      const cat = String(item.category || "Flags & Banners");
+      const name = String(item.name || "Untitled Item");
+      document.getElementById("detailCat").textContent = cat;
+      document.getElementById("detailImg").src = safeImageUrl(item.image, cat.toUpperCase());
+      document.getElementById("detailImg").alt = name;
+      document.getElementById("detailTitle").textContent = name;
       document.getElementById("detailPrice").textContent = formatINR(item.price);
-      document.getElementById("detailDesc").textContent = item.desc;
+      document.getElementById("detailDesc").textContent = String(item.desc || "");
       document.getElementById("detailLocation").textContent = shopLocation;
       document.getElementById("detailModal").classList.remove("hidden");
     });
@@ -1824,7 +1879,7 @@
       e.preventDefault();
       const u = document.getElementById("loginUser").value.trim();
       const p = document.getElementById("loginPass").value;
-      if (u === OWNER_USERNAME && p === OWNER_PASSWORD) {
+      if (sha256Hex(OWNER_SALT + ":" + u + ":" + p) === OWNER_CRED_HASH) {
         isOwnerLoggedIn = true;
         isOwnerView = true;
         closeLogin();
@@ -1832,7 +1887,7 @@
         showToast("Signed in to Seller Dashboard");
       } else {
         const err = document.getElementById("loginError");
-        err.textContent = "Invalid credentials. Demo: admin / password123";
+        err.textContent = "Invalid username or password.";
         err.classList.remove("hidden");
       }
     });
@@ -2029,13 +2084,25 @@
           saveCategories(data.sellerCategories.map(String).filter(Boolean));
         }
         if (Array.isArray(data.products)) {
-          saveProducts(data.products, null, null);
-          if (cloudDb) {
+          const normalized = data.products
+            .filter(item => item && item.id && item.name && Number(item.price) > 0)
+            .map(item => {
+              const cat = String(item.category || sellerCategories[0] || "Flags & Banners").slice(0, 80);
+              return {
+                id: String(item.id).slice(0, 80),
+                name: String(item.name).slice(0, 160),
+                price: Number(item.price),
+                category: cat,
+                desc: String(item.desc || item.name).slice(0, 1000),
+                image: String(item.image || makeTricolorArt(cat.toUpperCase(), "#000080")).slice(0, 900000),
+                createdAt: Number(item.createdAt) || Date.now()
+              };
+            });
+          saveProducts(normalized, null, null);
+          if (cloudDb && normalized.length > 0) {
             const batch = cloudDb.batch();
-            data.products.forEach(item => {
-              if (item && item.id) {
-                batch.set(cloudDb.collection("products").doc(String(item.id)), item);
-              }
+            normalized.forEach(item => {
+              batch.set(cloudDb.collection("products").doc(item.id), item);
             });
             batch.commit()
               .then(() => { cloudStatus = "live"; updateSyncBadge(); })
