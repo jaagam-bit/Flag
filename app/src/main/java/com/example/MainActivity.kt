@@ -56,12 +56,15 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -69,11 +72,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.ProductCategories
 import com.example.ui.AppScreen
 import com.example.ui.MarketplaceViewModel
+import com.example.ui.components.ContactOwnerDialog
 import com.example.ui.components.DeleteProductDialog
 import com.example.ui.components.OwnerLoginDialog
 import com.example.ui.components.ProductDetailBottomSheet
 import com.example.ui.components.PsBrandLogo
 import com.example.ui.components.SellerDashboardScreen
+import com.example.ui.components.StoreContactInfo
 import com.example.ui.components.StorefrontScreen
 import com.example.ui.components.TopCatalogHeader
 import com.example.ui.components.TricolorAccentRibbon
@@ -116,6 +121,7 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    var showContactDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.toastMessage.collect { message ->
@@ -198,6 +204,7 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                                         }
                                     },
                                     onLogoutClick = viewModel::logoutOwner,
+                                    onContactClick = { showContactDialog = true },
                                 )
                                 StorefrontScreen(
                                     products = state.filteredProducts,
@@ -260,6 +267,14 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                     product = target,
                     onDismiss = viewModel::cancelDeleteProduct,
                     onConfirm = viewModel::confirmDeleteProduct,
+                )
+            }
+
+            // Owner Contact & Map Dialog
+            if (showContactDialog) {
+                ContactOwnerDialog(
+                    shopLocation = state.shopLocation,
+                    onDismiss = { showContactDialog = false },
                 )
             }
         }
@@ -406,12 +421,15 @@ private fun CategoryDrawerContent(
             }
 
             HorizontalDivider(color = CardBorder)
+            val drawerContext = LocalContext.current
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .clickable { StoreContactInfo.openGoogleMaps(drawerContext, shopLocation) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .testTag("drawer_location_link"),
             ) {
                 Icon(
                     imageVector = Icons.Filled.LocationOn,

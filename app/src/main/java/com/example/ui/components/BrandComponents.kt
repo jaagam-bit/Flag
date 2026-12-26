@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.LocationOn
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -177,12 +179,14 @@ fun TopCatalogHeader(
     shopLocation: String,
     onMenuClick: () -> Unit,
     onHomeClick: () -> Unit,
+    onContactClick: () -> Unit,
     isOwnerLoggedIn: Boolean,
     onOwnerButtonClick: () -> Unit,
     onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
 
     Column(
         modifier = modifier
@@ -239,6 +243,37 @@ fun TopCatalogHeader(
                         color = Color(0xFFFFD8A8),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            // Contact section button (Vikash Kumar Jain • Call & WhatsApp)
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = EmeraldGreen,
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onContactClick() }
+                    .testTag("header_contact_button"),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Call,
+                        contentDescription = "Contact Vikash Kumar Jain",
+                        tint = PureWhite,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Contact",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = PureWhite,
+                        maxLines = 1,
                     )
                 }
             }
@@ -386,13 +421,16 @@ fun TopCatalogHeader(
                 }
             }
 
-            // Live Owner Location Badge (replaces "Deliver to India")
+            // Live Owner Location Badge (clickable -> opens Google Maps)
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = PureWhite.copy(alpha = 0.12f),
                 border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.18f)),
                 modifier = Modifier
                     .widthIn(max = 136.dp)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { StoreContactInfo.openGoogleMaps(context, shopLocation) }
                     .testTag("owner_location_badge"),
             ) {
                 Row(

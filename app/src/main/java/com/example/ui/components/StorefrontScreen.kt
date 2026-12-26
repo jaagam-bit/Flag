@@ -274,16 +274,24 @@ fun StorefrontScreen(
                         )
                     }
 
+                    // Clickable Store Map Card (opens Google Maps)
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "store_map_section") {
+                        StoreMapCard(
+                            shopLocation = shopLocation,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+
                     // Clean bottom showcase footer so scrolling feels complete
                     item(span = { GridItemSpan(maxLineSpan) }, key = "catalog_footer") {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 12.dp, bottom = 8.dp),
+                                .padding(top = 8.dp, bottom = 8.dp),
                         ) {
                             Text(
-                                text = "Parshav Sales • $shopLocation",
+                                text = "Parshav Sales • ${StoreContactInfo.OWNER_NAME} • $shopLocation",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = TextMuted,
                             )
