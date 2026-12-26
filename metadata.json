@@ -1,0 +1,6 @@
+{
+  "name": "Parshav Sales",
+  "description": "Republic Day 26 January tricolor marketplace with instant seller catalog updates and shopping cart.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,880 @@
+package com.example.ui.components
+
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Publish
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.R
+import com.example.data.CurrencyFormatter
+import com.example.data.ProductCategories
+import com.example.data.ProductEntity
+import com.example.data.ProductImageResolver
+import com.example.ui.theme.AshokaNavy
+import com.example.ui.theme.AshokaNavyDeep
+import com.example.ui.theme.AshokaNavySoft
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldGreen
+import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.ErrorSoft
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.Saffron
+import com.example.ui.theme.SaffronSoft
+import com.example.ui.theme.SoftCanvas
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+
+@Composable
+fun OwnerLoginDialog(
+    errorMessage: String?,
+    onDismiss: () -> Unit,
+    onLogin: (String, String) -> Unit,
+) {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PureWhite,
+        icon = { PsBrandLogo(size = 48.dp) },
+        title = {
+            Text(
+                text = stringResource(R.string.owner_portal_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.owner_portal_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = SaffronSoft,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = AshokaNavy,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.demo_hint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextPrimary,
+                        )
+                    }
+                }
+
+                if (errorMessage != null) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = ErrorSoft,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ErrorRed,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text(stringResource(R.string.username_label)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("login_username_input"),
+                )
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.password_label)) },
+                    singleLine = true,
+                    visualTransformation = if (passwordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) {
+                                    Icons.Filled.VisibilityOff
+                                } else {
+                                    Icons.Filled.Visibility
+                                },
+                                contentDescription = "Toggle password visibility",
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("login_password_input"),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onLogin(username, password) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AshokaNavy,
+                    contentColor = PureWhite,
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("login_submit_button"),
+            ) {
+                Text(stringResource(R.string.sign_in))
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SellerDashboardScreen(
+    products: List<ProductEntity>,
+    shopLocation: String,
+    editingProduct: ProductEntity?,
+    onBackToStorefront: () -> Unit,
+    onLogout: () -> Unit,
+    onSaveLocation: (String) -> Unit,
+    onStartEdit: (ProductEntity) -> Unit,
+    onClearEdit: () -> Unit,
+    onRequestDelete: (ProductEntity) -> Unit,
+    onSaveProduct: (
+        name: String,
+        priceInr: Double,
+        category: String,
+        description: String,
+        imageUrl: String,
+        pickedPhotoUri: Uri?,
+        editingExisting: ProductEntity?,
+    ) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler { onBackToStorefront() }
+
+    var locationInput by remember(shopLocation) { mutableStateOf(shopLocation) }
+    var locationError by remember { mutableStateOf<String?>(null) }
+
+    var name by remember { mutableStateOf("") }
+    var priceText by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf(ProductCategories.FLAGS) }
+    var description by remember { mutableStateOf("") }
+    var imageUrl by remember { mutableStateOf("") }
+    var pickedPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var categoryExpanded by remember { mutableStateOf(false) }
+    var formError by remember { mutableStateOf<String?>(null) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            pickedPhotoUri = uri
+            imageUrl = ""
+        }
+    }
+
+    LaunchedEffect(editingProduct) {
+        if (editingProduct != null) {
+            name = editingProduct.name
+            priceText = if (editingProduct.priceInr % 1.0 == 0.0) {
+                editingProduct.priceInr.toInt().toString()
+            } else {
+                editingProduct.priceInr.toString()
+            }
+            category = editingProduct.category
+            description = editingProduct.description
+            imageUrl = if (editingProduct.imageSource.startsWith("http")) {
+                editingProduct.imageSource
+            } else {
+                ""
+            }
+            pickedPhotoUri = null
+            formError = null
+        }
+    }
+
+    fun resetForm() {
+        name = ""
+        priceText = ""
+        category = ProductCategories.FLAGS
+        description = ""
+        imageUrl = ""
+        pickedPhotoUri = null
+        formError = null
+        onClearEdit()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(SoftCanvas),
+    ) {
+        // Seller Top Header
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(AshokaNavyDeep)
+                .windowInsetsPadding(WindowInsets.statusBars),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+            ) {
+                IconButton(
+                    onClick = onBackToStorefront,
+                    modifier = Modifier.testTag("seller_back_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back_to_store),
+                        tint = PureWhite,
+                    )
+                }
+                PsBrandLogo(size = 36.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.seller_dashboard),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = PureWhite,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "Parshav Sales • Live Catalog",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Saffron,
+                        maxLines = 1,
+                    )
+                }
+                IconButton(
+                    onClick = onLogout,
+                    modifier = Modifier.testTag("seller_logout_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = stringResource(R.string.logout),
+                        tint = PureWhite,
+                    )
+                }
+            }
+            TricolorAccentRibbon(height = 3.dp)
+        }
+
+        LazyColumn(
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding(),
+        ) {
+            // 1. Set / Update Business Location Card
+            item(key = "location_card") {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, CardBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(16.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.LocationOn,
+                                contentDescription = null,
+                                tint = Saffron,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.shop_location_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = AshokaNavy,
+                            )
+                        }
+                        Text(
+                            text = "Displayed immediately in the header badge for all visitors.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextMuted,
+                        )
+                        if (locationError != null) {
+                            Text(
+                                text = locationError!!,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ErrorRed,
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedTextField(
+                                value = locationInput,
+                                onValueChange = {
+                                    locationInput = it
+                                    locationError = null
+                                },
+                                placeholder = { Text(stringResource(R.string.shop_location_hint)) },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("seller_location_input"),
+                            )
+                            Button(
+                                onClick = {
+                                    if (locationInput.trim().isEmpty()) {
+                                        locationError = "Enter a city or shop address."
+                                    } else {
+                                        onSaveLocation(locationInput.trim())
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AshokaNavy,
+                                    contentColor = PureWhite,
+                                ),
+                                modifier = Modifier
+                                    .height(52.dp)
+                                    .testTag("seller_save_location_button"),
+                            ) {
+                                Text(text = "Save")
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Upload / Edit Product Form Card
+            item(key = "product_form") {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, CardBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(16.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = if (editingProduct != null) {
+                                    stringResource(R.string.edit_product)
+                                } else {
+                                    stringResource(R.string.upload_product)
+                                },
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = AshokaNavy,
+                            )
+                            if (editingProduct != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = SaffronSoft,
+                                ) {
+                                    Text(
+                                        text = "Editing",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextPrimary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        if (formError != null) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = ErrorSoft,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = formError!!,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ErrorRed,
+                                    modifier = Modifier.padding(10.dp),
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = {
+                                name = it
+                                formError = null
+                            },
+                            label = { Text(stringResource(R.string.product_name)) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("seller_name_input"),
+                        )
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedTextField(
+                                value = priceText,
+                                onValueChange = {
+                                    priceText = it.filter { ch -> ch.isDigit() || ch == '.' }
+                                    formError = null
+                                },
+                                label = { Text(stringResource(R.string.price_inr)) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier
+                                    .weight(0.42f)
+                                    .testTag("seller_price_input"),
+                            )
+
+                            ExposedDropdownMenuBox(
+                                expanded = categoryExpanded,
+                                onExpandedChange = { categoryExpanded = it },
+                                modifier = Modifier.weight(0.58f),
+                            ) {
+                                OutlinedTextField(
+                                    value = category,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text(stringResource(R.string.category_label)) },
+                                    trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded)
+                                    },
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        .fillMaxWidth(),
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = categoryExpanded,
+                                    onDismissRequest = { categoryExpanded = false },
+                                ) {
+                                    ProductCategories.sellerCategories.forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text(option) },
+                                            onClick = {
+                                                category = option
+                                                categoryExpanded = false
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = description,
+                            onValueChange = {
+                                description = it
+                                formError = null
+                            },
+                            label = { Text(stringResource(R.string.short_description)) },
+                            minLines = 2,
+                            maxLines = 3,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("seller_desc_input"),
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    photoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .height(50.dp)
+                                    .testTag("seller_pick_photo_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.AddPhotoAlternate,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (pickedPhotoUri != null) "Photo Set" else stringResource(R.string.pick_gallery_photo),
+                                    maxLines = 1,
+                                )
+                            }
+
+                            OutlinedTextField(
+                                value = imageUrl,
+                                onValueChange = {
+                                    imageUrl = it
+                                    if (it.isNotBlank()) pickedPhotoUri = null
+                                },
+                                label = { Text(stringResource(R.string.image_url_label)) },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("seller_url_input"),
+                            )
+                        }
+
+                        if (pickedPhotoUri != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(AshokaNavySoft)
+                                    .padding(8.dp),
+                            ) {
+                                AsyncImage(
+                                    model = pickedPhotoUri,
+                                    contentDescription = "Selected preview",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = stringResource(R.string.photo_selected),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = AshokaNavy,
+                                )
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedButton(
+                                onClick = { resetForm() },
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.height(48.dp),
+                            ) {
+                                Text(stringResource(R.string.reset_form))
+                            }
+                            Button(
+                                onClick = {
+                                    val parsedPrice = priceText.toDoubleOrNull()
+                                    when {
+                                        name.trim().isEmpty() -> formError = "Please enter a product name."
+                                        parsedPrice == null || parsedPrice <= 0.0 -> formError = "Price must be a positive amount in ₹."
+                                        description.trim().isEmpty() -> formError = "Please enter a short description."
+                                        else -> {
+                                            onSaveProduct(
+                                                name,
+                                                parsedPrice,
+                                                category,
+                                                description,
+                                                imageUrl,
+                                                pickedPhotoUri,
+                                                editingProduct,
+                                            )
+                                            resetForm()
+                                        }
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = EmeraldGreen,
+                                    contentColor = PureWhite,
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("seller_save_product_button"),
+                            ) {
+                                Icon(
+                                    imageVector = if (editingProduct != null) Icons.Filled.Save else Icons.Filled.Publish,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (editingProduct != null) {
+                                        stringResource(R.string.update_product)
+                                    } else {
+                                        stringResource(R.string.save_product)
+                                    },
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Live Inventory List
+            item(key = "inventory_header") {
+                Text(
+                    text = "${stringResource(R.string.live_inventory)} (${products.size})",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextPrimary,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+
+            items(products, key = { it.id }) { item ->
+                SellerInventoryRow(
+                    product = item,
+                    onEdit = { onStartEdit(item) },
+                    onDelete = { onRequestDelete(item) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SellerInventoryRow(
+    product: ProductEntity,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val fallbackRes = ProductImageResolver.fallbackDrawableRes(product.category)
+    val previewPainter = if (LocalInspectionMode.current) painterResource(fallbackRes) else null
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = PureWhite,
+        border = BorderStroke(1.dp, CardBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+        ) {
+            AsyncImage(
+                model = ProductImageResolver.resolveModel(product.imageSource),
+                contentDescription = product.name,
+                placeholder = previewPainter,
+                error = painterResource(fallbackRes),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(SoftCanvas),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = product.category,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = EmeraldDark,
+                    maxLines = 1,
+                )
+                Text(
+                    text = CurrencyFormatter.formatCompact(product.priceInr),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = AshokaNavy,
+                )
+            }
+            IconButton(
+                onClick = onEdit,
+                modifier = Modifier.testTag("seller_edit_${product.id}"),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = stringResource(R.string.edit_cd),
+                    tint = AshokaNavy,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.testTag("seller_delete_${product.id}"),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.DeleteOutline,
+                    contentDescription = stringResource(R.string.delete_cd),
+                    tint = ErrorRed,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun DeleteProductDialog(
+    product: ProductEntity,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PureWhite,
+        icon = {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(CircleShape)
+                    .background(ErrorSoft),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.DeleteOutline,
+                    contentDescription = null,
+                    tint = ErrorRed,
+                )
+            }
+        },
+        title = {
+            Text(
+                text = "Remove product?",
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary,
+            )
+        },
+        text = {
+            Text(
+                text = "\"${product.name}\" will be removed immediately from the live catalog.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ErrorRed,
+                    contentColor = PureWhite,
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("confirm_delete_button"),
+            ) {
+                Text("Delete")
+            }
+        },
+    )
+}
