@@ -706,6 +706,32 @@
       .card-price { font-size: 1rem; }
     }
   </style>
+  <!-- Firebase Cloud Firestore (Real-time cross-device sync for Parshav Sales) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    (function () {
+      const firebaseConfig = {
+        apiKey: "AIzaSyDvUc5wF0zg11uWVyfM_7h35nNAhGkd93o",
+        authDomain: "parshav-sales.firebaseapp.com",
+        projectId: "parshav-sales",
+        storageBucket: "parshav-sales.firebasestorage.app",
+        messagingSenderId: "907755683640",
+        appId: "1:907755683640:android:82ccff78c5f09bbb0a4bcd"
+      };
+      try {
+        if (window.firebase && !firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        if (window.firebase && firebase.firestore) {
+          window.PARSHAV_DB = firebase.firestore();
+        }
+      } catch (err) {
+        console.warn("Firebase init error:", err);
+        window.PARSHAV_DB_ERROR = err && err.message ? err.message : "Init failed";
+      }
+    })();
+  </script>
 </head>
 <body>
 
@@ -1098,26 +1124,15 @@
     }
 
     /* ---------------------------------------------------------------------
-       OPTIONAL FIREBASE FIRESTORE SETUP (Cross-device real-time sync)
-       ---------------------------------------------------------------------
-       1. Create a free Firebase project at https://console.firebase.google.com
-       2. Enable Cloud Firestore and copy your Web App config object.
-       3. Load Firebase compat scripts in <head> and define `window.PARSHAV_DB = firebase.firestore();`
-          (see docs: firebase-app-compat.js & firebase-firestore-compat.js).
-       4. Replace the commented block below with your own config to enable
-          automatic live updates for ALL visitors across ALL devices.
-          // const firebaseConfig = {
-          //   apiKey: "YOUR_API_KEY",
-          //   authDomain: "YOUR_PROJECT.firebaseapp.com",
-          //   projectId: "YOUR_PROJECT_ID",
-          //   storageBucket: "YOUR_PROJECT.appspot.com",
-          //   messagingSenderId: "YOUR_SENDER_ID",
-          //   appId: "YOUR_APP_ID"
-          // };
-          // firebase.initializeApp(firebaseConfig);
-          // window.PARSHAV_DB = firebase.firestore();
+       FIREBASE FIRESTORE (Connected to project: parshav-sales)
+       Configured in <head> via window.PARSHAV_DB.
+       Note: Make sure Cloud Firestore is created in Firebase Console and
+       your Security Rules permit the reads/writes your website needs.
        --------------------------------------------------------------------- */
     const cloudDb = (typeof window !== "undefined" && window.PARSHAV_DB) ? window.PARSHAV_DB : null;
+    let cloudStatus = cloudDb ? "connecting" : "local";
+    let cloudLastError = (typeof window !== "undefined" && window.PARSHAV_DB_ERROR) ? window.PARSHAV_DB_ERROR : "";
+    let cloudSeedAttempted = false;
 
     // Crisp offline SVG data-URI illustrations so the catalog works with zero external assets
     function makeTricolorArt(title, accent) {
@@ -1294,16 +1309,35 @@
     function updateSyncBadge() {
       const badge = document.getElementById("liveSyncBadge");
       const text = document.getElementById("liveSyncText");
+      const dashNote = document.getElementById("dashboardSyncNote");
       if (!badge || !text) return;
-      if (cloudDb) {
+      if (cloudDb && cloudStatus === "live") {
         badge.classList.remove("local");
         text.textContent = "Cloud Live Sync";
-        badge.title = "Real-time cloud sync is active across all visitors and devices.";
+        badge.title = "Real-time cloud sync active via Firebase project: parshav-sales.";
+        if (dashNote) dashNote.textContent = "Connected to Firebase (parshav-sales). Every change updates live across all visitors and devices!";
+      } else if (cloudDb && cloudStatus === "error") {
+        badge.classList.add("local");
+        text.textContent = "Cloud Sync Issue";
+        badge.title = cloudLastError || "Check Firestore Database & Security Rules in Firebase Console.";
+        if (dashNote) dashNote.textContent = "Firebase error: " + (cloudLastError || "Make sure Firestore Database is created & rules allow read/write.");
+      } else if (cloudDb) {
+        badge.classList.add("local");
+        text.textContent = "Connecting Cloud…";
+        badge.title = "Connecting to Firebase Cloud Firestore (parshav-sales)…";
+        if (dashNote) dashNote.textContent = "Connecting to Firebase Cloud Firestore (parshav-sales)…";
       } else {
         badge.classList.add("local");
         text.textContent = "Local Browser Sync";
-        badge.title = "Changes sync live across tabs in this browser. Connect a cloud database for cross-device live sync.";
+        badge.title = "Changes sync live across tabs in this browser.";
       }
+    }
+
+    function reportCloudError(err) {
+      cloudStatus = "error";
+      cloudLastError = (err && (err.code || err.message)) ? String(err.code || err.message) : "Permission or network error";
+      console.warn("Firestore error:", err);
+      updateSyncBadge();
     }
 
     function broadcastUpdate(type, payload) {
@@ -1324,11 +1358,17 @@
       if (cloudDb) {
         try {
           if (deletedId) {
-            cloudDb.collection("products").doc(String(deletedId)).delete().catch(() => {});
+            cloudDb.collection("products").doc(String(deletedId)).delete()
+              .then(() => { cloudStatus = "live"; updateSyncBadge(); })
+              .catch(err => { reportCloudError(err); showToast("Cloud delete failed: " + (err.code || err.message)); });
           } else if (changedItem) {
-            cloudDb.collection("products").doc(String(changedItem.id)).set(changedItem).catch(() => {});
+            cloudDb.collection("products").doc(String(changedItem.id)).set(changedItem)
+              .then(() => { cloudStatus = "live"; updateSyncBadge(); })
+              .catch(err => { reportCloudError(err); showToast("Cloud save failed: " + (err.code || err.message)); });
           }
-        } catch (e) {}
+        } catch (err) {
+          reportCloudError(err);
+        }
       }
       renderAll();
       return true;
@@ -1340,8 +1380,12 @@
       broadcastUpdate("location", shopLocation);
       if (cloudDb) {
         try {
-          cloudDb.collection("settings").doc("store").set({ location: shopLocation, updatedAt: Date.now() }).catch(() => {});
-        } catch (e) {}
+          cloudDb.collection("settings").doc("store").set({ location: shopLocation, updatedAt: Date.now() })
+            .then(() => { cloudStatus = "live"; updateSyncBadge(); })
+            .catch(err => { reportCloudError(err); showToast("Cloud location update failed: " + (err.code || err.message)); });
+        } catch (err) {
+          reportCloudError(err);
+        }
       }
       renderLocation();
     }
@@ -1355,8 +1399,12 @@
       broadcastUpdate("categories", sellerCategories);
       if (cloudDb) {
         try {
-          cloudDb.collection("settings").doc("categories").set({ list: sellerCategories, updatedAt: Date.now() }).catch(() => {});
-        } catch (e) {}
+          cloudDb.collection("settings").doc("categories").set({ list: sellerCategories, updatedAt: Date.now() })
+            .then(() => { cloudStatus = "live"; updateSyncBadge(); })
+            .catch(err => { reportCloudError(err); showToast("Cloud categories update failed: " + (err.code || err.message)); });
+        } catch (err) {
+          reportCloudError(err);
+        }
       }
       renderAll();
     }
@@ -1404,27 +1452,53 @@
       if (!cloudDb) reloadFromStorage();
     });
 
-    // Optional real-time Firestore listeners if owner configured window.PARSHAV_DB
+    // Real-time Firestore listeners (project: parshav-sales)
     if (cloudDb) {
       try {
         cloudDb.collection("products").orderBy("createdAt", "desc").onSnapshot(snap => {
-          products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          cloudStatus = "live";
+          cloudLastError = "";
+          if (snap.empty && !cloudSeedAttempted && !snap.metadata.fromCache) {
+            cloudSeedAttempted = true;
+            const batch = cloudDb.batch();
+            SEED_PRODUCTS.forEach(item => {
+              batch.set(cloudDb.collection("products").doc(String(item.id)), item);
+            });
+            batch.commit().catch(err => reportCloudError(err));
+            return;
+          }
+          if (!snap.empty) {
+            products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            safeSetStorage(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
+          }
           renderAll();
+        }, err => {
+          reportCloudError(err);
         });
+
         cloudDb.collection("settings").doc("store").onSnapshot(doc => {
           if (doc.exists && doc.data().location) {
             shopLocation = doc.data().location;
+            safeSetStorage(STORAGE_KEY_LOCATION, shopLocation);
             renderLocation();
           }
+        }, err => {
+          reportCloudError(err);
         });
+
         cloudDb.collection("settings").doc("categories").onSnapshot(doc => {
           if (doc.exists && Array.isArray(doc.data().list) && doc.data().list.length > 0) {
             sellerCategories = doc.data().list;
+            safeSetStorage(STORAGE_KEY_CATEGORIES, JSON.stringify(sellerCategories));
             renderCategories();
             renderProducts();
           }
+        }, err => {
+          reportCloudError(err);
         });
-      } catch (e) {}
+      } catch (err) {
+        reportCloudError(err);
+      }
     }
 
     // ---- Toast ----
@@ -1956,6 +2030,17 @@
         }
         if (Array.isArray(data.products)) {
           saveProducts(data.products, null, null);
+          if (cloudDb) {
+            const batch = cloudDb.batch();
+            data.products.forEach(item => {
+              if (item && item.id) {
+                batch.set(cloudDb.collection("products").doc(String(item.id)), item);
+              }
+            });
+            batch.commit()
+              .then(() => { cloudStatus = "live"; updateSyncBadge(); })
+              .catch(err => { reportCloudError(err); showToast("Cloud import error: " + (err.code || err.message)); });
+          }
         }
         showToast("Catalog imported and updated live!");
       } catch (err) {
