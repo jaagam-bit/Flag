@@ -199,12 +199,12 @@ fun TopCatalogHeader(
             .background(AshokaNavyDeep)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        // Row 1: Hamburger Menu + Clickable PS Logo/Brand + Owner Login
+        // Row 1: Hamburger Menu + Clickable PS Logo/Brand + Cart + Contact + OL
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 4.dp),
+                .padding(start = 2.dp, end = 6.dp, top = 6.dp, bottom = 4.dp),
         ) {
             IconButton(
                 onClick = onMenuClick,
@@ -214,7 +214,7 @@ fun TopCatalogHeader(
                     imageVector = Icons.Filled.Menu,
                     contentDescription = stringResource(R.string.menu_cd),
                     tint = PureWhite,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(23.dp),
                 )
             }
 
@@ -229,15 +229,15 @@ fun TopCatalogHeader(
                         focusManager.clearFocus()
                         onHomeClick()
                     }
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .padding(horizontal = 2.dp, vertical = 4.dp)
                     .testTag("home_logo_button"),
             ) {
-                PsBrandLogo(size = 38.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Column {
+                PsBrandLogo(size = 34.dp)
+                Spacer(modifier = Modifier.width(6.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         color = PureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -255,9 +255,7 @@ fun TopCatalogHeader(
             // Shopping Cart button with live badge
             IconButton(
                 onClick = onCartClick,
-                modifier = Modifier
-                    .padding(end = 2.dp)
-                    .testTag("header_cart_button"),
+                modifier = Modifier.testTag("header_cart_button"),
             ) {
                 BadgedBox(
                     badge = {
@@ -283,25 +281,30 @@ fun TopCatalogHeader(
                 }
             }
 
-            // Compact Contact button (Vikash Kumar Jain • 3 Call & WhatsApp numbers)
-            Surface(
-                shape = CircleShape,
-                color = EmeraldGreen,
+            // Compact Contact button (48dp touch target, crisp 38dp green circle)
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .padding(end = 6.dp)
                     .size(48.dp)
                     .clip(CircleShape)
                     .semantics { contentDescription = "Contact Vikash Kumar Jain" }
                     .clickable { onContactClick() }
                     .testTag("header_contact_button"),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.Call,
-                        contentDescription = null,
-                        tint = PureWhite,
-                        modifier = Modifier.size(20.dp),
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = EmeraldGreen,
+                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.35f)),
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.Call,
+                            contentDescription = null,
+                            tint = PureWhite,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
 
@@ -317,10 +320,8 @@ fun TopCatalogHeader(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = EmeraldGreen,
-                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.28f)),
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
@@ -328,21 +329,26 @@ fun TopCatalogHeader(
                         .clickable { onOwnerButtonClick() }
                         .testTag("seller_dashboard_button"),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "OL",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PureWhite,
-                            maxLines = 1,
-                        )
+                    Surface(
+                        shape = CircleShape,
+                        color = EmeraldGreen,
+                        border = BorderStroke(2.dp, PureWhite),
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "OL",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = PureWhite,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             } else {
                 val ownerLoginLabel = stringResource(R.string.owner_login)
-                Surface(
-                    shape = CircleShape,
-                    color = PureWhite.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.26f)),
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
@@ -350,13 +356,20 @@ fun TopCatalogHeader(
                         .clickable { onOwnerButtonClick() }
                         .testTag("owner_login_button"),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "OL",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PureWhite,
-                            maxLines = 1,
-                        )
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF1A2E8A),
+                        border = BorderStroke(2.dp, Saffron),
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "OL",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = PureWhite,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
