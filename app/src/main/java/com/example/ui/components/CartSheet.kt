@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -138,6 +140,16 @@ fun ShoppingCartBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var customerName by remember { mutableStateOf("") }
+    var customerPhone by remember { mutableStateOf("") }
+    var formError by remember { mutableStateOf<String?>(null) }
+    val normalizedPhone = customerPhone.filter { it.isDigit() }.let { digits ->
+        when {
+            digits.length == 12 && digits.startsWith("91") -> digits.drop(2)
+            digits.length == 11 && digits.startsWith("0") -> digits.drop(1)
+            else -> digits
+        }
+    }
+    val isDetailsValid = customerName.trim().isNotEmpty() && normalizedPhone.length == 10
     val totalUnits = cartItems.sumOf { it.quantity }
 
     ModalBottomSheet(
@@ -248,12 +260,44 @@ fun ShoppingCartBottomSheet(
 
                 OutlinedTextField(
                     value = customerName,
-                    onValueChange = { customerName = it },
-                    label = { Text("Your Name (groups repeat orders within 2 days)") },
+                    onValueChange = {
+                        customerName = it
+                        formError = null
+                    },
+                    label = { Text("Your Name *") },
+                    placeholder = { Text("e.g. Rahul") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("cart_customer_name_input"),
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = customerPhone,
+                    onValueChange = { input ->
+                        if (input.length <= 15) {
+                            customerPhone = input
+                            formError = null
+                        }
+                    },
+                    label = { Text("Phone Number *") },
+                    placeholder = { Text("e.g. 9876543210") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    isError = formError != null,
+                    supportingText = {
+                        val err = formError
+                        if (err != null) {
+                            Text(err)
+                        } else if (!isDetailsValid) {
+                            Text("Enter name & 10-digit phone number to place order")
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("cart_customer_phone_input"),
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -320,12 +364,24 @@ fun ShoppingCartBottomSheet(
 
                     Button(
                         onClick = {
-                            val ord = onPlaceOrder("App", customerName)
+                            val cleanName = customerName.trim()
+                            if (cleanName.isEmpty()) {
+                                formError = "Please enter your name"
+                                return@Button
+                            }
+                            if (normalizedPhone.length != 10) {
+                                formError = "Please enter a valid 10-digit phone number"
+                                return@Button
+                            }
+                            val ord = onPlaceOrder("App", "$cleanName | $normalizedPhone")
                             if (ord != null) {
                                 customerName = ""
+                                customerPhone = ""
+                                formError = null
                                 onDismiss()
                             }
                         },
+                        enabled = isDetailsValid,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AshokaNavy,
                             contentColor = PureWhite,

@@ -911,20 +911,6 @@
       font-weight: 800;
       color: var(--navy);
     }
-    .otp-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .otp-notice {
-      background: var(--navy-soft);
-      border: 1px solid #C8D2EE;
-      color: var(--navy-deep);
-      font-size: 0.78rem;
-      padding: 8px 10px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-    }
     .log-list {
       display: flex;
       flex-direction: column;
@@ -1571,9 +1557,15 @@
     <div class="tricolor-bar"></div>
     <div class="cart-items" id="cartItemsList"></div>
     <div class="cart-footer">
-      <div class="field">
-        <label for="cartCustomerName">Your Name (same-name orders within 2 days group together)</label>
-        <input type="text" id="cartCustomerName" placeholder="e.g. Rahul — need by 25 Jan" />
+      <div class="field" style="margin-bottom:8px;">
+        <label for="cartCustomerName">Your Name * <span style="font-weight:500;color:var(--muted);">(same-name orders within 2 days group together)</span></label>
+        <input type="text" id="cartCustomerName" placeholder="e.g. Rahul" autocomplete="name" required />
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label for="cartCustomerPhone">Phone Number *</label>
+        <input type="tel" id="cartCustomerPhone" inputmode="numeric" maxlength="15" placeholder="e.g. 9876543210" autocomplete="tel" required />
+        <div id="cartFormHint" style="font-size:0.72rem;color:var(--muted);margin-top:4px;">Enter your name &amp; 10-digit phone number to place the order.</div>
+        <div id="cartFormError" class="hidden" style="font-size:0.76rem;font-weight:600;color:#C62828;margin-top:4px;"></div>
       </div>
       <div class="cart-total-row">
         <div>
@@ -1594,7 +1586,7 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
       <div class="modal-head">
         <h3 id="loginModalTitle">Business Owner Login</h3>
-        <button type="button" class="search-clear" id="closeLoginModalBtn" aria-label="Close">&times;</button>
+        <button type="button" class="modal-close-btn" id="closeLoginModalBtn" aria-label="Close">&times;</button>
       </div>
       <div id="sessionStatusBanner" class="verify-banner warn"></div>
       <button type="button" class="btn btn-green hidden" id="biometricUnlockBtn" style="width:100%;height:44px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;">
@@ -1624,7 +1616,7 @@
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-head">
         <span class="cat-tag" id="detailCat"></span>
-        <button type="button" class="search-clear" id="closeDetailBtn" aria-label="Close">&times;</button>
+        <button type="button" class="modal-close-btn" id="closeDetailBtn" aria-label="Close">&times;</button>
       </div>
       <img id="detailImg" class="detail-img" alt="" />
       <h3 id="detailTitle" style="margin:0 0 6px;font-size:1.15rem;"></h3>
@@ -1703,7 +1695,6 @@
     const OWNER_CRED_HASH = "9470902718d266241e483ed60e3b3a775b5989aad0243233a44dd07d22cfb9c6";
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
     const GROUP_WINDOW_MS = 2 * 24 * 60 * 60 * 1000; // Group repeat same-name orders within 48 hours
-    const WHATSAPP_ORDER_NUMBER = "919412611325";
 
     const STORAGE_KEY_PRODUCTS = "parshav_sales_products_v1";
     const STORAGE_KEY_LOCATION = "parshav_sales_location_v1";
@@ -2121,6 +2112,34 @@
       } catch (e) {}
     }
 
+    function normalizeCartPhone(raw) {
+      let digits = String(raw || "").replace(/\D/g, "");
+      if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+      if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+      return digits;
+    }
+
+    function getCartCustomerDetails() {
+      const nameEl = document.getElementById("cartCustomerName");
+      const phoneEl = document.getElementById("cartCustomerPhone");
+      const name = (nameEl ? nameEl.value : "").trim();
+      const phone = normalizeCartPhone(phoneEl ? phoneEl.value : "");
+      return { name, phone, valid: name.length > 0 && /^\d{10}$/.test(phone) };
+    }
+
+    function updateCartSubmitState() {
+      const hasItems = Object.keys(cartMap).some(id => products.some(p => p && p.id === id) && (Number(cartMap[id]) || 0) > 0);
+      const { valid } = getCartCustomerDetails();
+      const placeBtn = document.getElementById("placeAppOrderBtn");
+      if (placeBtn) {
+        placeBtn.disabled = !hasItems || !valid;
+        placeBtn.style.opacity = (!hasItems || !valid) ? "0.55" : "1";
+        placeBtn.style.cursor = (!hasItems || !valid) ? "not-allowed" : "pointer";
+      }
+      const hintEl = document.getElementById("cartFormHint");
+      if (hintEl) hintEl.classList.toggle("hidden", !hasItems || valid);
+    }
+
     function recordCartOrder(source) {
       const entries = Object.keys(cartMap)
         .map(id => {
@@ -2130,7 +2149,9 @@
         })
         .filter(Boolean);
       if (entries.length === 0) return null;
-      const customerNote = (document.getElementById("cartCustomerName").value || "").trim();
+      const { name: custName, phone: custPhone, valid } = getCartCustomerDetails();
+      if (!valid) return null;
+      const customerNote = `${custName} | ${custPhone}`;
       let totalAmt = 0;
       const items = entries.map(({ item, qty }) => {
         const unit = Number(item.price) || 0;
@@ -2261,8 +2282,6 @@
       }
       return groups;
     }
-
-    // Email/OTP delivery removed; owner signs in strictly with username, password, and optional 24h device lock.
 
     function splitOrderIds(idListStr) {
       return String(idListStr || "").split(",").map(s => s.trim()).filter(Boolean);
@@ -2663,13 +2682,8 @@
       const cloudOrders = snap.docs
         .map(d => ({ ...d.data(), id: String(d.id) }))
         .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
-      if (fromServer) {
-        // Authoritative server state: deletions and status edits on any device apply everywhere immediately
-        orders = cloudOrders;
-      } else {
-        // While serving initial offline cache, show cloud cache cleanly
-        orders = cloudOrders;
-      }
+      // Authoritative order state so deletions and status edits on any device apply everywhere immediately
+      orders = cloudOrders;
       safeSetStorage(STORAGE_KEY_ORDERS, JSON.stringify(orders));
       renderOrdersQueue();
     }
@@ -3020,8 +3034,7 @@
       if (badge) badge.textContent = String(totalQty);
       const totalEl = document.getElementById("cartEstimatedTotal");
       if (totalEl) totalEl.textContent = formatINR(totalAmt);
-      const placeBtn = document.getElementById("placeAppOrderBtn");
-      if (placeBtn) placeBtn.disabled = entries.length === 0;
+      updateCartSubmitState();
 
       const listEl = document.getElementById("cartItemsList");
       if (!listEl) return;
@@ -3382,16 +3395,46 @@
       saveCart();
       showToast("Cart cleared");
     });
+    ["cartCustomerName", "cartCustomerPhone"].forEach(fieldId => {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        const errEl = document.getElementById("cartFormError");
+        if (errEl) errEl.classList.add("hidden");
+        updateCartSubmitState();
+      });
+    });
+
     document.getElementById("placeAppOrderBtn").addEventListener("click", () => {
+      const errEl = document.getElementById("cartFormError");
+      const hasItems = Object.keys(cartMap).some(id => products.some(p => p && p.id === id) && (Number(cartMap[id]) || 0) > 0);
+      if (!hasItems) {
+        showToast("Add items to your cart first");
+        return;
+      }
+      const { name, phone } = getCartCustomerDetails();
+      if (!name) {
+        if (errEl) { errEl.textContent = "Please enter your name."; errEl.classList.remove("hidden"); }
+        document.getElementById("cartCustomerName").focus();
+        return;
+      }
+      if (!/^\d{10}$/.test(phone)) {
+        if (errEl) { errEl.textContent = "Please enter a valid 10-digit phone number."; errEl.classList.remove("hidden"); }
+        document.getElementById("cartCustomerPhone").focus();
+        return;
+      }
+      if (errEl) errEl.classList.add("hidden");
       const res = recordCartOrder("Website");
       if (!res) {
-        showToast("Add items to your cart first");
+        showToast("Could not place order. Check name & phone number.");
         return;
       }
       const { order: ord, groupedWithCount } = res;
       cartMap = {};
       saveCart();
       document.getElementById("cartCustomerName").value = "";
+      document.getElementById("cartCustomerPhone").value = "";
+      updateCartSubmitState();
       closeCart();
       const custDisplay = extractDisplayCustomerName(ord.customerNote);
       showToast(groupedWithCount > 0 && custDisplay
@@ -3740,19 +3783,8 @@
         }
         if (Array.isArray(data.products)) {
           const normalized = data.products
-            .filter(item => item && item.id && item.name && Number(item.price) > 0)
-            .map(item => {
-              const cat = String(item.category || sellerCategories[0] || "Flags & Banners").slice(0, 80);
-              return {
-                id: String(item.id).slice(0, 80),
-                name: String(item.name).slice(0, 160),
-                price: Number(item.price),
-                category: cat,
-                desc: String(item.desc || item.name).slice(0, 1000),
-                image: String(item.image || makeTricolorArt(cat.toUpperCase(), "#000080")).slice(0, 900000),
-                createdAt: Number(item.createdAt) || Date.now()
-              };
-            });
+            .map(item => cleanProductForCloud(item))
+            .filter(Boolean);
           saveProducts(normalized, null, null);
           if (cloudDb && normalized.length > 0) {
             const batch = cloudDb.batch();

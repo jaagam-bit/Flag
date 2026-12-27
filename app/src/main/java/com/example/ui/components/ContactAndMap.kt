@@ -59,7 +59,6 @@ import com.example.ui.theme.AshokaNavySoft
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldGreen
-import com.example.ui.theme.EmeraldSoft
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.Saffron
 import com.example.ui.theme.SaffronSoft
@@ -88,11 +87,6 @@ object StoreContactInfo {
 
     fun openWhatsApp(context: Context, phone: String) {
         val uri = Uri.parse("https://wa.me/91$phone?text=${Uri.encode("Hello Vikash Kumar Jain, I saw your Parshav Sales Republic Day catalog.")}")
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-    }
-
-    fun openWhatsAppOrder(context: Context, orderText: String) {
-        val uri = Uri.parse("https://wa.me/91$PRIMARY_PHONE?text=${Uri.encode(orderText)}")
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
     }
 
