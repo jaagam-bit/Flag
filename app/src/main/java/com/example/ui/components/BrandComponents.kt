@@ -32,6 +32,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -179,6 +182,8 @@ fun TopCatalogHeader(
     shopLocation: String,
     onMenuClick: () -> Unit,
     onHomeClick: () -> Unit,
+    cartCount: Int,
+    onCartClick: () -> Unit,
     onContactClick: () -> Unit,
     isOwnerLoggedIn: Boolean,
     onOwnerButtonClick: () -> Unit,
@@ -247,33 +252,55 @@ fun TopCatalogHeader(
                 }
             }
 
-            // Contact section button (Vikash Kumar Jain • Call & WhatsApp)
+            // Shopping Cart button with live badge
+            IconButton(
+                onClick = onCartClick,
+                modifier = Modifier
+                    .padding(end = 2.dp)
+                    .testTag("header_cart_button"),
+            ) {
+                BadgedBox(
+                    badge = {
+                        if (cartCount > 0) {
+                            Badge(
+                                containerColor = Saffron,
+                                contentColor = TextPrimary,
+                            ) {
+                                Text(
+                                    text = if (cartCount > 99) "99+" else cartCount.toString(),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ShoppingCart,
+                        contentDescription = "Shopping cart, $cartCount items",
+                        tint = PureWhite,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+
+            // Compact Contact button (Vikash Kumar Jain • 3 Call & WhatsApp numbers)
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = CircleShape,
                 color = EmeraldGreen,
                 modifier = Modifier
                     .padding(end = 6.dp)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .semantics { contentDescription = "Contact Vikash Kumar Jain" }
                     .clickable { onContactClick() }
                     .testTag("header_contact_button"),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Filled.Call,
-                        contentDescription = "Contact Vikash Kumar Jain",
+                        contentDescription = null,
                         tint = PureWhite,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Contact",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = PureWhite,
-                        maxLines = 1,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }

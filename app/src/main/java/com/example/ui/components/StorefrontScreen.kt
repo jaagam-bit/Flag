@@ -33,10 +33,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -103,6 +107,10 @@ fun StorefrontScreen(
     searchQuery: String,
     shopLocation: String,
     scrollToTopTrigger: Int,
+    cartQuantities: Map<Long, Int>,
+    onAddToCart: (Long) -> Unit,
+    onIncrementCart: (Long) -> Unit,
+    onDecrementCart: (Long) -> Unit,
     onCategorySelected: (String) -> Unit,
     onClearFilters: () -> Unit,
     onProductClick: (ProductEntity) -> Unit,
@@ -270,6 +278,10 @@ fun StorefrontScreen(
                     items(products, key = { it.id }) { product ->
                         CatalogProductCard(
                             product = product,
+                            cartQty = cartQuantities[product.id] ?: 0,
+                            onAddToCart = { onAddToCart(product.id) },
+                            onIncrement = { onIncrementCart(product.id) },
+                            onDecrement = { onDecrementCart(product.id) },
                             onClick = { onProductClick(product) },
                         )
                     }
@@ -413,6 +425,10 @@ private fun RepublicDayCatalogBanner(
 @Composable
 private fun CatalogProductCard(
     product: ProductEntity,
+    cartQty: Int,
+    onAddToCart: () -> Unit,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
     onClick: () -> Unit,
 ) {
     val fallbackRes = ProductImageResolver.fallbackDrawableRes(product.category)
@@ -489,6 +505,45 @@ private fun CatalogProductCard(
                     style = MaterialTheme.typography.headlineSmall,
                     color = AshokaNavy,
                 )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (cartQty > 0) {
+                    QuantityStepper(
+                        quantity = cartQty,
+                        onDecrement = onDecrement,
+                        onIncrement = onIncrement,
+                        productId = product.id,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Button(
+                        onClick = onAddToCart,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Saffron,
+                            contentColor = TextPrimary,
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("add_to_cart_${product.id}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AddShoppingCart,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Add to Cart",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
@@ -562,6 +617,11 @@ private fun EmptyCatalogState(
 fun ProductDetailBottomSheet(
     product: ProductEntity,
     shopLocation: String,
+    cartQty: Int,
+    onAddToCart: () -> Unit,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+    onOpenCart: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -664,6 +724,70 @@ fun ProductDetailBottomSheet(
                     style = MaterialTheme.typography.labelLarge,
                     color = TextPrimary,
                 )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            if (cartQty > 0) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    QuantityStepper(
+                        quantity = cartQty,
+                        onDecrement = onDecrement,
+                        onIncrement = onIncrement,
+                        productId = product.id,
+                    )
+                    Button(
+                        onClick = onOpenCart,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmeraldGreen,
+                            contentColor = PureWhite,
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("detail_go_to_cart_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ShoppingCart,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "View Cart",
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onAddToCart,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Saffron,
+                        contentColor = TextPrimary,
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("detail_add_to_cart_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AddShoppingCart,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Add to Cart",
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }

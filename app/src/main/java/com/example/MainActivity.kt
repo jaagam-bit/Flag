@@ -78,6 +78,7 @@ import com.example.ui.components.OwnerLoginDialog
 import com.example.ui.components.ProductDetailBottomSheet
 import com.example.ui.components.PsBrandLogo
 import com.example.ui.components.SellerDashboardScreen
+import com.example.ui.components.ShoppingCartBottomSheet
 import com.example.ui.components.StoreContactInfo
 import com.example.ui.components.StorefrontScreen
 import com.example.ui.components.TopCatalogHeader
@@ -122,6 +123,7 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showContactDialog by remember { mutableStateOf(false) }
+    var showCartSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.toastMessage.collect { message ->
@@ -195,6 +197,8 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                                     shopLocation = state.shopLocation,
                                     onMenuClick = { scope.launch { drawerState.open() } },
                                     onHomeClick = viewModel::goHome,
+                                    cartCount = state.totalCartCount,
+                                    onCartClick = { showCartSheet = true },
                                     isOwnerLoggedIn = state.isOwnerLoggedIn,
                                     onOwnerButtonClick = {
                                         if (state.isOwnerLoggedIn) {
@@ -214,6 +218,10 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                                     searchQuery = state.searchQuery,
                                     shopLocation = state.shopLocation,
                                     scrollToTopTrigger = state.scrollToTopTrigger,
+                                    cartQuantities = state.cartQuantities,
+                                    onAddToCart = viewModel::addToCart,
+                                    onIncrementCart = viewModel::incrementCart,
+                                    onDecrementCart = viewModel::decrementCart,
                                     onCategorySelected = viewModel::onCategorySelected,
                                     onClearFilters = viewModel::clearFilters,
                                     onProductClick = viewModel::openProductDetail,
@@ -228,6 +236,9 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                                 shopLocation = state.shopLocation,
                                 sellerCategories = state.sellerCategories,
                                 editingProduct = state.editingProduct,
+                                updateLogs = state.updateLogs,
+                                lastUpdatedAt = state.lastUpdatedAt,
+                                onClearUpdateLogs = viewModel::clearUpdateLogs,
                                 onBackToStorefront = viewModel::navigateToStorefront,
                                 onLogout = viewModel::logoutOwner,
                                 onSaveLocation = viewModel::updateShopLocation,
@@ -243,19 +254,45 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                 }
             }
 
-            // Read-Only Product Detail Sheet
+            // Product Detail Sheet with Cart controls
             state.selectedProductDetail?.let { product ->
                 ProductDetailBottomSheet(
                     product = product,
                     shopLocation = state.shopLocation,
+                    cartQty = state.cartQuantities[product.id] ?: 0,
+                    onAddToCart = { viewModel.addToCart(product.id) },
+                    onIncrement = { viewModel.incrementCart(product.id) },
+                    onDecrement = { viewModel.decrementCart(product.id) },
+                    onOpenCart = {
+                        viewModel.closeProductDetail()
+                        showCartSheet = true
+                    },
                     onDismiss = viewModel::closeProductDetail,
                 )
             }
 
-            // Business Owner Login Modal
+            // Shopping Cart Sheet (Flipkart-style, sends order via WhatsApp to 9412611325)
+            if (showCartSheet) {
+                ShoppingCartBottomSheet(
+                    cartItems = state.cartItems,
+                    estimatedTotal = state.cartEstimatedTotal,
+                    shopLocation = state.shopLocation,
+                    onIncrement = viewModel::incrementCart,
+                    onDecrement = viewModel::decrementCart,
+                    onClearCart = viewModel::clearCart,
+                    onDismiss = { showCartSheet = false },
+                )
+            }
+
+            // Business Owner Login Modal (Email + 10-min OTP + Password)
             if (state.showLoginDialog) {
                 OwnerLoginDialog(
                     errorMessage = state.loginError,
+                    otpExpiresAt = state.otpExpiresAt,
+                    generatedOtpPreview = state.generatedOtpPreview,
+                    otpStatusMessage = state.otpStatusMessage,
+                    otpError = state.otpError,
+                    onSendOtp = viewModel::generateOwnerOtp,
                     onDismiss = viewModel::closeLoginDialog,
                     onLogin = viewModel::attemptOwnerLogin,
                 )

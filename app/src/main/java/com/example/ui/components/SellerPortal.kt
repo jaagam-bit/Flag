@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Publish
 import androidx.compose.material.icons.filled.Save
@@ -89,12 +92,14 @@ import com.example.data.CurrencyFormatter
 import com.example.data.ProductCategories
 import com.example.data.ProductEntity
 import com.example.data.ProductImageResolver
+import com.example.ui.UpdateLogEntry
 import com.example.ui.theme.AshokaNavy
 import com.example.ui.theme.AshokaNavyDeep
 import com.example.ui.theme.AshokaNavySoft
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldGreen
+import com.example.ui.theme.EmeraldSoft
 import com.example.ui.theme.ErrorRed
 import com.example.ui.theme.ErrorSoft
 import com.example.ui.theme.PureWhite
@@ -104,16 +109,52 @@ import com.example.ui.theme.SoftCanvas
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.delay
 
 @Composable
 fun OwnerLoginDialog(
     errorMessage: String?,
+    otpExpiresAt: Long?,
+    generatedOtpPreview: String?,
+    otpStatusMessage: String?,
+    otpError: String?,
+    onSendOtp: (String) -> Unit,
     onDismiss: () -> Unit,
-    onLogin: (String, String) -> Unit,
+    onLogin: (email: String, otp: String, password: String) -> Unit,
 ) {
-    var username by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var otpInput by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var remainingSeconds by remember { mutableStateOf(0L) }
+
+    LaunchedEffect(otpExpiresAt) {
+        if (otpExpiresAt == null) {
+            remainingSeconds = 0L
+        } else {
+            while (true) {
+                val left = ((otpExpiresAt - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+                remainingSeconds = left
+                if (left <= 0L) break
+                delay(1000L)
+            }
+        }
+    }
+
+    val mins = remainingSeconds / 60L
+    val secs = remainingSeconds % 60L
+    val timerLabel = if (otpExpiresAt != null) {
+        if (remainingSeconds > 0L) {
+            "OTP valid: %02d:%02d".format(mins, secs)
+        } else {
+            "OTP expired — tap Send OTP again"
+        }
+    } else {
+        null
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -127,21 +168,25 @@ fun OwnerLoginDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 Text(
-                    text = stringResource(R.string.owner_portal_subtitle),
+                    text = "Enter your linked email, request a 10-minute OTP, and sign in with your password.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                 )
 
-                if (errorMessage != null) {
+                val shownError = errorMessage ?: otpError
+                if (shownError != null) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = ErrorSoft,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = errorMessage,
+                            text = shownError,
                             style = MaterialTheme.typography.bodySmall,
                             color = ErrorRed,
                             modifier = Modifier.padding(10.dp),
@@ -150,13 +195,78 @@ fun OwnerLoginDialog(
                 }
 
                 OutlinedTextField(
-                    value = username,
-                    onValueChange = { username = it },
-                    label = { Text(stringResource(R.string.username_label)) },
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Linked Email ID") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("login_username_input"),
+                        .testTag("login_email_input"),
+                )
+
+                Button(
+                    onClick = { onSendOtp(email) },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Saffron,
+                        contentColor = TextPrimary,
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("login_send_otp_button"),
+                ) {
+                    Text(
+                        text = if (generatedOtpPreview != null) "Resend 6-Digit OTP" else "Send OTP (10 min)",
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                if (generatedOtpPreview != null && otpStatusMessage != null) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = AshokaNavySoft,
+                        border = BorderStroke(1.dp, AshokaNavy.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(10.dp),
+                        ) {
+                            Text(
+                                text = otpStatusMessage,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AshokaNavyDeep,
+                            )
+                            Text(
+                                text = "Preview OTP: $generatedOtpPreview",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = AshokaNavy,
+                                modifier = Modifier.testTag("login_otp_preview_code"),
+                            )
+                            if (timerLabel != null) {
+                                Text(
+                                    text = timerLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (remainingSeconds > 0L) EmeraldDark else ErrorRed,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = otpInput,
+                    onValueChange = { otpInput = it.filter { ch -> ch.isDigit() }.take(6) },
+                    label = { Text("6-Digit OTP") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("login_otp_input"),
                 )
 
                 OutlinedTextField(
@@ -194,7 +304,7 @@ fun OwnerLoginDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onLogin(username, password) },
+                onClick = { onLogin(email, otpInput, password) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AshokaNavy,
                     contentColor = PureWhite,
@@ -217,6 +327,9 @@ fun SellerDashboardScreen(
     shopLocation: String,
     sellerCategories: List<String>,
     editingProduct: ProductEntity?,
+    updateLogs: List<UpdateLogEntry>,
+    lastUpdatedAt: Long?,
+    onClearUpdateLogs: () -> Unit,
     onBackToStorefront: () -> Unit,
     onLogout: () -> Unit,
     onSaveLocation: (String) -> Unit,
@@ -287,7 +400,7 @@ fun SellerDashboardScreen(
     fun resetForm() {
         name = ""
         priceText = ""
-        category = ProductCategories.FLAGS
+        category = sellerCategories.firstOrNull() ?: ProductCategories.FLAGS
         description = ""
         imageUrl = ""
         pickedPhotoUri = null
@@ -854,6 +967,136 @@ fun SellerDashboardScreen(
                     onEdit = { onStartEdit(item) },
                     onDelete = { onRequestDelete(item) },
                 )
+            }
+
+            // 4. Update Tracking (Date & Time Log) Card
+            item(key = "update_log_card") {
+                UpdateTrackingCard(
+                    updateLogs = updateLogs,
+                    lastUpdatedAt = lastUpdatedAt,
+                    onClearLogs = onClearUpdateLogs,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateTrackingCard(
+    updateLogs: List<UpdateLogEntry>,
+    lastUpdatedAt: Long?,
+    onClearLogs: () -> Unit,
+) {
+    val formatter = remember {
+        SimpleDateFormat("dd MMM yyyy, hh:mm:ss a", Locale.getDefault())
+    }
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        border = BorderStroke(1.dp, CardBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("update_tracking_card"),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.History,
+                        contentDescription = null,
+                        tint = AshokaNavy,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Update Tracking",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = AshokaNavy,
+                    )
+                }
+                if (updateLogs.isNotEmpty()) {
+                    TextButton(
+                        onClick = onClearLogs,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("clear_update_log_button"),
+                    ) {
+                        Text("Clear Log")
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = EmeraldSoft,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = if (lastUpdatedAt != null && lastUpdatedAt > 0L) {
+                        "Last updated: ${formatter.format(Date(lastUpdatedAt))}"
+                    } else {
+                        "Last updated: No changes recorded yet"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = EmeraldDark,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+
+            if (updateLogs.isEmpty()) {
+                Text(
+                    text = "Every time you update location, categories, or products, the exact date and time will appear here.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    updateLogs.take(15).forEach { entry ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = SoftCanvas,
+                            border = BorderStroke(1.dp, CardBorder),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = entry.action,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                if (entry.detail.isNotBlank()) {
+                                    Text(
+                                        text = entry.detail,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    text = formatter.format(Date(entry.timestamp)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextMuted,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

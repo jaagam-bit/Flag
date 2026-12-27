@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
@@ -70,7 +72,14 @@ object StoreContactInfo {
     const val OWNER_NAME = "Vikash Kumar Jain"
     const val PRIMARY_PHONE = "9412611325"
     const val SECONDARY_PHONE = "9045465611"
-    val phones = listOf(PRIMARY_PHONE, SECONDARY_PHONE)
+    const val TERTIARY_PHONE = "8779893126"
+    val phones = listOf(PRIMARY_PHONE, SECONDARY_PHONE, TERTIARY_PHONE)
+
+    fun phoneLabel(index: Int): String = when (index) {
+        0 -> "Primary (Call, WhatsApp & Orders)"
+        1 -> "Secondary (Call & WhatsApp)"
+        else -> "Third (Call & WhatsApp)"
+    }
 
     fun openDialer(context: Context, phone: String) {
         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+91$phone"))
@@ -79,6 +88,11 @@ object StoreContactInfo {
 
     fun openWhatsApp(context: Context, phone: String) {
         val uri = Uri.parse("https://wa.me/91$phone?text=${Uri.encode("Hello Vikash Kumar Jain, I saw your Parshav Sales Republic Day catalog.")}")
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+    }
+
+    fun openWhatsAppOrder(context: Context, orderText: String) {
+        val uri = Uri.parse("https://wa.me/91$PRIMARY_PHONE?text=${Uri.encode(orderText)}")
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
     }
 
@@ -259,7 +273,10 @@ fun ContactOwnerDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = AshokaNavySoft,
@@ -316,9 +333,10 @@ fun ContactOwnerDialog(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    text = if (idx == 0) "Primary (Call & WhatsApp)" else "Secondary (Call & WhatsApp)",
+                                    text = StoreContactInfo.phoneLabel(idx),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = EmeraldDark,
+                                    modifier = Modifier.weight(1f),
                                 )
                                 Text(
                                     text = "+91 $phone",
@@ -336,7 +354,8 @@ fun ContactOwnerDialog(
                                     shape = RoundedCornerShape(9.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(44.dp),
+                                        .height(48.dp)
+                                        .testTag("contact_call_$phone"),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Call,
@@ -355,7 +374,8 @@ fun ContactOwnerDialog(
                                     shape = RoundedCornerShape(9.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(44.dp),
+                                        .height(48.dp)
+                                        .testTag("contact_whatsapp_$phone"),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Chat,

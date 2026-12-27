@@ -701,6 +701,199 @@
     }
     .scroll-top-btn:hover { background: var(--navy-deep); }
 
+    /* ---- Shopping Cart & Quantity Steppers (No online payment) ---- */
+    .cart-header-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: var(--saffron);
+      color: #141926;
+      font-size: 0.82rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .cart-header-btn:hover { background: #FFAB57; }
+    .cart-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--navy-deep);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .card-cart-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .add-cart-btn {
+      width: 100%;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: var(--saffron);
+      color: #141926;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .add-cart-btn:hover { background: #FFA54A; }
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--navy);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--navy-soft);
+      width: 100%;
+      height: 36px;
+    }
+    .qty-stepper.compact {
+      width: auto;
+      height: 34px;
+    }
+    .qty-btn {
+      width: 34px;
+      height: 100%;
+      border: none;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .qty-btn:hover { background: var(--navy-deep); }
+    .qty-val {
+      min-width: 28px;
+      text-align: center;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+    .cart-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(390px, 94vw);
+      z-index: 75;
+      background: var(--surface);
+      transform: translateX(100%);
+      transition: transform 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -6px 0 24px rgba(7, 16, 74, 0.22);
+    }
+    .cart-drawer.open { transform: translateX(0); }
+    .cart-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cart-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: var(--bg);
+    }
+    .cart-item img {
+      width: 58px;
+      height: 58px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .cart-item-info { flex: 1; min-width: 0; }
+    .cart-item-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .cart-item-price {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 2px 0 6px;
+    }
+    .cart-footer {
+      border-top: 1px solid var(--border);
+      padding: 14px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cart-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .cart-total-amt {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .otp-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .otp-notice {
+      background: var(--navy-soft);
+      border: 1px solid #C8D2EE;
+      color: var(--navy-deep);
+      font-size: 0.78rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      background: var(--bg);
+      font-size: 0.82rem;
+      flex-wrap: wrap;
+    }
+    .log-time {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
     /* ---- Responsive adjustments ---- */
     @media (max-width: 720px) {
       .hero-count { display: none; }
@@ -782,6 +975,15 @@
           </svg>
           <span id="headerLocationText">Chandni Chowk, Delhi</span>
         </a>
+        <button type="button" class="cart-header-btn" id="cartHeaderBtn" aria-label="Open shopping cart">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span>Cart</span>
+          <span class="cart-badge" id="cartBadgeCount">0</span>
+        </button>
         <button type="button" class="owner-btn" id="contactHeaderBtn" style="background:rgba(19,136,8,0.88);border-color:rgba(255,255,255,0.28);">Contact</button>
         <button type="button" class="owner-btn hidden" id="logoutHeaderBtn">Log Out</button>
         <button type="button" class="owner-btn owner-circle-btn" id="ownerHeaderBtn" aria-label="Owner Login" title="Owner Login">OL</button>
@@ -851,7 +1053,7 @@
         <div class="section-bar" style="margin-bottom:10px;">
           <div>
             <h3 style="margin:0;color:var(--navy);">Visit &amp; Contact Parshav Sales</h3>
-            <p class="panel-note" style="margin:2px 0 0;">Owner: <strong>Vikash Kumar Jain</strong> • Tap either number to Call or WhatsApp, or tap the map for Google Maps.</p>
+            <p class="panel-note" style="margin:2px 0 0;">Owner: <strong>Vikash Kumar Jain</strong> • Tap any number to Call or WhatsApp, or tap the map for Google Maps.</p>
           </div>
           <a id="openMapsBtn" class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=Chandni+Chowk%2C+Delhi" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open in Google Maps &rarr;</a>
         </div>
@@ -887,7 +1089,7 @@
 
             <div style="border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:var(--bg);display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span style="font-size:0.76rem;font-weight:700;color:var(--green-dark);">Primary (Call &amp; WhatsApp)</span>
+                <span style="font-size:0.76rem;font-weight:700;color:var(--green-dark);">1st Number (Call &amp; WhatsApp Orders)</span>
                 <strong style="font-size:0.96rem;">+91 9412611325</strong>
               </div>
               <div style="display:flex;gap:8px;">
@@ -898,12 +1100,23 @@
 
             <div style="border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:var(--bg);display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span style="font-size:0.76rem;font-weight:700;color:var(--green-dark);">Secondary (Call &amp; WhatsApp)</span>
+                <span style="font-size:0.76rem;font-weight:700;color:var(--green-dark);">2nd Number (Call &amp; WhatsApp)</span>
                 <strong style="font-size:0.96rem;">+91 9045465611</strong>
               </div>
               <div style="display:flex;gap:8px;">
                 <a class="btn btn-outline" href="tel:+919045465611" style="flex:1;text-decoration:none;height:36px;">Call</a>
                 <a class="btn btn-green" href="https://wa.me/919045465611" target="_blank" rel="noopener noreferrer" style="flex:1;text-decoration:none;height:36px;">WhatsApp</a>
+              </div>
+            </div>
+
+            <div style="border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:var(--bg);display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:0.76rem;font-weight:700;color:var(--green-dark);">3rd Number (Call &amp; WhatsApp)</span>
+                <strong style="font-size:0.96rem;">+91 8779893126</strong>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <a class="btn btn-outline" href="tel:+918779893126" style="flex:1;text-decoration:none;height:36px;">Call</a>
+                <a class="btn btn-green" href="https://wa.me/918779893126" target="_blank" rel="noopener noreferrer" style="flex:1;text-decoration:none;height:36px;">WhatsApp</a>
               </div>
             </div>
           </div>
@@ -1010,6 +1223,18 @@
           <input type="file" id="importCatalogInput" accept="application/json,.json" class="hidden" />
         </div>
       </div>
+
+      <!-- 6. Update Tracking & Activity History -->
+      <div class="panel">
+        <div class="section-bar" style="margin-bottom:8px;">
+          <div>
+            <h3 style="margin:0;">6. Update Tracking (Date &amp; Time Log)</h3>
+            <p class="panel-note" style="margin:2px 0 0;">Last updated: <strong id="lastUpdatedLabel">No updates recorded yet</strong></p>
+          </div>
+          <button type="button" class="btn btn-outline" id="clearUpdateLogBtn" style="height:34px;font-size:0.78rem;">Clear Log</button>
+        </div>
+        <div class="log-list" id="updateLogList"></div>
+      </div>
     </section>
   </main>
 
@@ -1023,12 +1248,12 @@
       <div style="background:var(--navy-soft);border:1px solid #C8D2EE;border-radius:10px;padding:12px;margin-bottom:12px;">
         <div style="font-size:0.72rem;font-weight:700;color:var(--navy);text-transform:uppercase;">Owner</div>
         <div style="font-size:1.08rem;font-weight:800;color:var(--navy-deep);">Vikash Kumar Jain</div>
-        <div style="font-size:0.82rem;color:var(--muted);">Both numbers below are Call &amp; WhatsApp enabled.</div>
+        <div style="font-size:0.82rem;color:var(--muted);">All three numbers below are Call &amp; WhatsApp enabled.</div>
       </div>
 
       <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--bg);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span style="font-size:0.76rem;color:var(--green-dark);font-weight:700;">1st Number (WhatsApp)</span>
+          <span style="font-size:0.76rem;color:var(--green-dark);font-weight:700;">1st Number (WhatsApp Orders)</span>
           <strong>+91 9412611325</strong>
         </div>
         <div style="display:flex;gap:8px;">
@@ -1037,7 +1262,7 @@
         </div>
       </div>
 
-      <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--bg);">
+      <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--bg);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <span style="font-size:0.76rem;color:var(--green-dark);font-weight:700;">2nd Number (WhatsApp)</span>
           <strong>+91 9045465611</strong>
@@ -1048,13 +1273,55 @@
         </div>
       </div>
 
+      <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--bg);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:0.76rem;color:var(--green-dark);font-weight:700;">3rd Number (WhatsApp)</span>
+          <strong>+91 8779893126</strong>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a class="btn btn-outline" href="tel:+918779893126" style="flex:1;text-decoration:none;height:38px;">Call</a>
+          <a class="btn btn-green" href="https://wa.me/918779893126" target="_blank" rel="noopener noreferrer" style="flex:1;text-decoration:none;height:38px;">WhatsApp</a>
+        </div>
+      </div>
+
       <a id="modalMapsLink" class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=Chandni+Chowk%2C+Delhi" target="_blank" rel="noopener noreferrer" style="width:100%;text-decoration:none;">
         Open Location in Google Maps &rarr;
       </a>
     </div>
   </div>
 
-  <!-- ============ OWNER LOGIN MODAL ============ -->
+  <!-- ============ SLIDE-OUT SHOPPING CART DRAWER ============ -->
+  <div class="drawer-backdrop" id="cartBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping Cart">
+    <div class="drawer-head">
+      <div>
+        <div style="font-weight:800;font-size:1.02rem;">Shopping Cart</div>
+        <div style="font-size:0.72rem;color:#FFD9AE;">No online payment • Send order on WhatsApp</div>
+      </div>
+      <button type="button" class="icon-btn" id="closeCartBtn" aria-label="Close cart">&times;</button>
+    </div>
+    <div class="tricolor-bar"></div>
+    <div class="cart-items" id="cartItemsList"></div>
+    <div class="cart-footer">
+      <div class="field">
+        <label for="cartCustomerName">Your Name / Note (optional)</label>
+        <input type="text" id="cartCustomerName" placeholder="e.g. Amit — need by 25 Jan" />
+      </div>
+      <div class="cart-total-row">
+        <div>
+          <div style="font-size:0.86rem;font-weight:700;color:var(--text);">Estimated Total</div>
+          <div style="font-size:0.72rem;color:var(--muted);">No online payment collected</div>
+        </div>
+        <div class="cart-total-amt" id="cartEstimatedTotal">₹0</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-outline" id="clearCartBtn">Clear</button>
+        <button type="button" class="btn btn-green" id="sendCartWhatsappBtn" style="flex:1;">Send on WhatsApp</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ OWNER LOGIN MODAL (Email + 10-min OTP + Password) ============ -->
   <div class="modal-backdrop hidden" id="loginModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
       <div class="modal-head">
@@ -1062,10 +1329,18 @@
         <button type="button" class="search-clear" id="closeLoginModalBtn" aria-label="Close">&times;</button>
       </div>
       <div id="loginError" class="form-error hidden"></div>
+      <div id="otpStatusBox" class="otp-notice hidden"></div>
       <form id="loginForm" novalidate>
         <div class="field" style="margin-bottom:10px;">
-          <label for="loginUser">Username</label>
-          <input type="text" id="loginUser" autocomplete="username" required />
+          <label for="loginEmail">Linked Email ID</label>
+          <div class="otp-row">
+            <input type="email" id="loginEmail" autocomplete="email" placeholder="Enter linked email" style="flex:1;" required />
+            <button type="button" class="btn btn-outline" id="generateOtpBtn" style="height:40px;white-space:nowrap;">Send OTP</button>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label for="loginOtp">6-Digit OTP <span id="otpTimerText" style="font-weight:600;color:var(--muted);"></span></label>
+          <input type="text" id="loginOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Valid for 10 minutes" required />
         </div>
         <div class="field" style="margin-bottom:14px;">
           <label for="loginPass">Password</label>
@@ -1073,13 +1348,13 @@
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end;">
           <button type="button" class="btn btn-outline" id="cancelLoginBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary">Sign In</button>
+          <button type="submit" class="btn btn-primary">Verify &amp; Sign In</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ========== READ-ONLY PRODUCT DETAIL MODAL ========== -->
+  <!-- ========== PRODUCT DETAIL MODAL ========== -->
   <div class="modal-backdrop hidden" id="detailModal">
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-head">
@@ -1090,9 +1365,10 @@
       <h3 id="detailTitle" style="margin:0 0 6px;font-size:1.15rem;"></h3>
       <div id="detailPrice" style="font-size:1.35rem;font-weight:800;color:var(--navy);margin-bottom:8px;"></div>
       <p id="detailDesc" style="margin:0 0 12px;font-size:0.9rem;color:var(--muted);"></p>
-      <div style="font-size:0.82rem;color:var(--text);background:var(--bg);padding:9px 12px;border-radius:9px;">
+      <div style="font-size:0.82rem;color:var(--text);background:var(--bg);padding:9px 12px;border-radius:9px;margin-bottom:12px;">
         Available at: <strong id="detailLocation"></strong>
       </div>
+      <div id="detailCartAction"></div>
     </div>
   </div>
 
@@ -1107,7 +1383,6 @@
        3) Firebase Firestore hooks below for cross-device live sync
        ===================================================================== */
     const OWNER_SALT = "parshav_salt_26jan";
-    const OWNER_CRED_HASH = "a6a687d7e320143f9b2822e2c3368ef298054c119b32cd76948218e8ed08364f";
 
     // Compact pure-JS SHA-256 so login works identically on HTTPS, localhost & file://
     function sha256Hex(str) {
@@ -1159,9 +1434,16 @@
       return H.map(x => ("00000000" + x.toString(16)).slice(-8)).join("");
     }
 
+    const OWNER_EMAIL_HASH = "2b6541c80f44566eb7777349fa41d43afa700f1eceb32685bb3e5de19197c5af";
+    const OWNER_EMAIL_PASS_HASH = "88d74f49754bbd72b5f0a704e9547ff935f809207a65d47bdff7e363c50d6df1";
+    const OTP_TTL_MS = 10 * 60 * 1000;
+    const WHATSAPP_ORDER_NUMBER = "919412611325";
+
     const STORAGE_KEY_PRODUCTS = "parshav_sales_products_v1";
     const STORAGE_KEY_LOCATION = "parshav_sales_location_v1";
     const STORAGE_KEY_CATEGORIES = "parshav_sales_categories_v1";
+    const STORAGE_KEY_CART = "parshav_sales_cart_v1";
+    const STORAGE_KEY_UPDATES = "parshav_sales_updates_v1";
     const DEFAULT_LOCATION = "Chandni Chowk, Delhi";
 
     const DEFAULT_SELLER_CATEGORIES = [
@@ -1290,6 +1572,9 @@
     let isOwnerView = false;
     let editingId = null;
     let uploadedBase64 = "";
+    let activeDetailProductId = null;
+    let activeOtp = null; // { codeHash, expiresAt }
+    let otpCountdownTimer = null;
 
     const syncChannel = ("BroadcastChannel" in window)
       ? new BroadcastChannel("parshav_sales_live")
@@ -1347,7 +1632,31 @@
       return [...DEFAULT_SELLER_CATEGORIES];
     }
 
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CART);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function loadUpdateLogs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_UPDATES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
     let sellerCategories = loadCategories();
+    let cartMap = loadCart(); // { [productId]: qty }
+    let updateLogs = loadUpdateLogs();
 
     function safeSetStorage(key, value) {
       try {
@@ -1466,10 +1775,60 @@
       renderAll();
     }
 
+    function saveCart() {
+      safeSetStorage(STORAGE_KEY_CART, JSON.stringify(cartMap));
+      broadcastUpdate("cart", cartMap);
+      renderCartUI();
+      renderProducts();
+      if (activeDetailProductId) renderDetailCartAction(activeDetailProductId);
+    }
+
+    function addToCart(productId) {
+      if (!productId) return;
+      cartMap[productId] = (Number(cartMap[productId]) || 0) + 1;
+      saveCart();
+      showToast("Added to cart");
+    }
+
+    function changeCartQty(productId, delta) {
+      const next = (Number(cartMap[productId]) || 0) + delta;
+      if (next <= 0) {
+        delete cartMap[productId];
+      } else {
+        cartMap[productId] = next;
+      }
+      saveCart();
+    }
+
+    function recordUpdate(action, detail) {
+      const entry = {
+        id: "log_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        action: String(action || "Updated"),
+        detail: String(detail || ""),
+        at: Date.now()
+      };
+      updateLogs = [entry, ...updateLogs].slice(0, 50);
+      safeSetStorage(STORAGE_KEY_UPDATES, JSON.stringify(updateLogs));
+      broadcastUpdate("logs", updateLogs);
+      renderUpdateLog();
+    }
+
+    function formatDateTime(ts) {
+      try {
+        return new Date(ts).toLocaleString("en-IN", {
+          day: "2-digit", month: "short", year: "numeric",
+          hour: "2-digit", minute: "2-digit", second: "2-digit"
+        });
+      } catch (e) {
+        return new Date(ts).toString();
+      }
+    }
+
     function reloadFromStorage() {
       products = loadProducts();
       shopLocation = loadLocation();
       sellerCategories = loadCategories();
+      updateLogs = loadUpdateLogs();
       renderAll();
     }
 
@@ -1491,13 +1850,25 @@
           }
           renderCategories();
           renderProducts();
+        } else if (msg.type === "logs" && Array.isArray(msg.payload)) {
+          updateLogs = msg.payload;
+          renderUpdateLog();
+        } else if (msg.type === "cart" && msg.payload && typeof msg.payload === "object") {
+          cartMap = msg.payload;
+          renderProducts();
+          renderCartUI();
+          if (activeDetailProductId) renderDetailCartAction(activeDetailProductId);
         } else {
           reloadFromStorage();
         }
       };
     }
     window.addEventListener("storage", (e) => {
-      if (!e.key || e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES) {
+      if (!e.key || e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES || e.key === STORAGE_KEY_UPDATES || e.key === STORAGE_KEY_CART) {
+        if (e.key === STORAGE_KEY_CART || !e.key) {
+          cartMap = loadCart();
+          renderCartUI();
+        }
         reloadFromStorage();
       }
     });
@@ -1696,6 +2067,14 @@
         const name = String(p.name || "Untitled Item");
         const desc = String(p.desc || "");
         const imgSrc = safeImageUrl(p.image, cat.toUpperCase());
+        const qty = Number(cartMap[p.id]) || 0;
+        const cartControl = qty > 0
+          ? `<div class="qty-stepper" data-no-modal="1">
+               <button type="button" class="qty-btn" data-cart-dec="${escapeHtml(p.id)}" aria-label="Decrease quantity">&minus;</button>
+               <span class="qty-val">${qty}</span>
+               <button type="button" class="qty-btn" data-cart-inc="${escapeHtml(p.id)}" aria-label="Increase quantity">+</button>
+             </div>`
+          : `<button type="button" class="add-cart-btn" data-cart-add="${escapeHtml(p.id)}">Add to Cart</button>`;
         return `
           <article class="card" data-view-id="${escapeHtml(p.id)}">
             <div class="card-img-wrap">
@@ -1706,6 +2085,7 @@
               <h3 class="card-title">${escapeHtml(name)}</h3>
               <p class="card-desc">${escapeHtml(desc)}</p>
               <div class="card-price">${formatINR(p.price)}</div>
+              <div class="card-cart-row">${cartControl}</div>
             </div>
           </article>`;
       }).join("");
@@ -1754,12 +2134,94 @@
       }
     }
 
+    function renderDetailCartAction(productId) {
+      const wrap = document.getElementById("detailCartAction");
+      if (!wrap) return;
+      const qty = Number(cartMap[productId]) || 0;
+      wrap.innerHTML = qty > 0
+        ? `<div class="qty-stepper" style="height:42px;">
+             <button type="button" class="qty-btn" style="width:48px;" data-detail-dec="${escapeHtml(productId)}" aria-label="Decrease quantity">&minus;</button>
+             <span class="qty-val">${qty} in cart</span>
+             <button type="button" class="qty-btn" style="width:48px;" data-detail-inc="${escapeHtml(productId)}" aria-label="Increase quantity">+</button>
+           </div>`
+        : `<button type="button" class="btn btn-primary" style="width:100%;background:var(--saffron);color:#141926;" data-detail-add="${escapeHtml(productId)}">Add to Cart</button>`;
+    }
+
+    function renderCartUI() {
+      const entries = Object.keys(cartMap)
+        .map(id => {
+          const item = products.find(p => p && p.id === id);
+          const qty = Number(cartMap[id]) || 0;
+          return item && qty > 0 ? { item, qty } : null;
+        })
+        .filter(Boolean);
+
+      const totalQty = entries.reduce((sum, e) => sum + e.qty, 0);
+      const totalAmt = entries.reduce((sum, e) => sum + (Number(e.item.price) || 0) * e.qty, 0);
+      const badge = document.getElementById("cartBadgeCount");
+      if (badge) badge.textContent = String(totalQty);
+      const totalEl = document.getElementById("cartEstimatedTotal");
+      if (totalEl) totalEl.textContent = formatINR(totalAmt);
+      const sendBtn = document.getElementById("sendCartWhatsappBtn");
+      if (sendBtn) sendBtn.disabled = entries.length === 0;
+
+      const listEl = document.getElementById("cartItemsList");
+      if (!listEl) return;
+      if (entries.length === 0) {
+        listEl.innerHTML = `
+          <div style="text-align:center;padding:36px 16px;color:var(--muted);">
+            <strong style="display:block;color:var(--text);margin-bottom:4px;">Your cart is empty</strong>
+            <span style="font-size:0.84rem;">Tap "Add to Cart" on any product to build your order list.</span>
+          </div>`;
+        return;
+      }
+      listEl.innerHTML = entries.map(({ item, qty }) => {
+        const name = String(item.name || "Untitled Item");
+        const cat = String(item.category || "Flags & Banners");
+        const imgSrc = safeImageUrl(item.image, cat.toUpperCase());
+        const unit = Number(item.price) || 0;
+        return `
+          <div class="cart-item">
+            <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(name)}" />
+            <div class="cart-item-info">
+              <div class="cart-item-name">${escapeHtml(name)}</div>
+              <div class="cart-item-price">${formatINR(unit)} each • Subtotal: <strong>${formatINR(unit * qty)}</strong></div>
+              <div class="qty-stepper compact">
+                <button type="button" class="qty-btn" data-cart-dec="${escapeHtml(item.id)}" aria-label="Decrease quantity">&minus;</button>
+                <span class="qty-val">${qty}</span>
+                <button type="button" class="qty-btn" data-cart-inc="${escapeHtml(item.id)}" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderUpdateLog() {
+      const lastEl = document.getElementById("lastUpdatedLabel");
+      const listEl = document.getElementById("updateLogList");
+      if (!lastEl || !listEl) return;
+      if (updateLogs.length === 0) {
+        lastEl.textContent = "No updates recorded yet";
+        listEl.innerHTML = `<div style="font-size:0.82rem;color:var(--muted);">Every change you make (location, categories, products, or imports) will appear here with date &amp; time.</div>`;
+        return;
+      }
+      lastEl.textContent = formatDateTime(updateLogs[0].at);
+      listEl.innerHTML = updateLogs.map(entry => `
+        <div class="log-row">
+          <div><strong>${escapeHtml(entry.action)}</strong>${entry.detail ? " — " + escapeHtml(entry.detail) : ""}</div>
+          <span class="log-time">${escapeHtml(formatDateTime(entry.at))}</span>
+        </div>
+      `).join("");
+    }
+
     function renderAll() {
       updateSyncBadge();
       renderLocation();
       renderCategories();
       renderProducts();
       renderInventory();
+      renderCartUI();
+      renderUpdateLog();
       renderViews();
     }
 
@@ -1837,8 +2299,15 @@
       renderProducts();
     });
 
-    // Read-only product detail modal
+    // Read-only product detail modal + inline card cart controls
     document.getElementById("productGrid").addEventListener("click", (e) => {
+      const addBtn = e.target.closest("[data-cart-add]");
+      if (addBtn) { e.stopPropagation(); addToCart(addBtn.getAttribute("data-cart-add")); return; }
+      const incBtn = e.target.closest("[data-cart-inc]");
+      if (incBtn) { e.stopPropagation(); changeCartQty(incBtn.getAttribute("data-cart-inc"), 1); return; }
+      const decBtn = e.target.closest("[data-cart-dec]");
+      if (decBtn) { e.stopPropagation(); changeCartQty(decBtn.getAttribute("data-cart-dec"), -1); return; }
+      if (e.target.closest("[data-no-modal]")) return;
       const card = e.target.closest("[data-view-id]");
       if (!card) return;
       const item = products.find(p => p && p.id === card.getAttribute("data-view-id"));
@@ -1852,13 +2321,83 @@
       document.getElementById("detailPrice").textContent = formatINR(item.price);
       document.getElementById("detailDesc").textContent = String(item.desc || "");
       document.getElementById("detailLocation").textContent = shopLocation;
+      activeDetailProductId = item.id;
+      renderDetailCartAction(item.id);
       document.getElementById("detailModal").classList.remove("hidden");
     });
+    document.getElementById("detailCartAction").addEventListener("click", (e) => {
+      const addBtn = e.target.closest("[data-detail-add]");
+      if (addBtn) { addToCart(addBtn.getAttribute("data-detail-add")); return; }
+      const incBtn = e.target.closest("[data-detail-inc]");
+      if (incBtn) { changeCartQty(incBtn.getAttribute("data-detail-inc"), 1); return; }
+      const decBtn = e.target.closest("[data-detail-dec]");
+      if (decBtn) { changeCartQty(decBtn.getAttribute("data-detail-dec"), -1); return; }
+    });
     document.getElementById("closeDetailBtn").addEventListener("click", () => {
+      activeDetailProductId = null;
       document.getElementById("detailModal").classList.add("hidden");
     });
     document.getElementById("detailModal").addEventListener("click", (e) => {
-      if (e.target.id === "detailModal") document.getElementById("detailModal").classList.add("hidden");
+      if (e.target.id === "detailModal") {
+        activeDetailProductId = null;
+        document.getElementById("detailModal").classList.add("hidden");
+      }
+    });
+
+    // Cart Drawer & Actions
+    function openCart() {
+      renderCartUI();
+      document.getElementById("cartDrawer").classList.add("open");
+      document.getElementById("cartBackdrop").classList.add("open");
+    }
+    function closeCart() {
+      document.getElementById("cartDrawer").classList.remove("open");
+      document.getElementById("cartBackdrop").classList.remove("open");
+    }
+    document.getElementById("cartHeaderBtn").addEventListener("click", openCart);
+    document.getElementById("closeCartBtn").addEventListener("click", closeCart);
+    document.getElementById("cartBackdrop").addEventListener("click", closeCart);
+    document.getElementById("cartItemsList").addEventListener("click", (e) => {
+      const incBtn = e.target.closest("[data-cart-inc]");
+      if (incBtn) { changeCartQty(incBtn.getAttribute("data-cart-inc"), 1); return; }
+      const decBtn = e.target.closest("[data-cart-dec]");
+      if (decBtn) { changeCartQty(decBtn.getAttribute("data-cart-dec"), -1); return; }
+    });
+    document.getElementById("clearCartBtn").addEventListener("click", () => {
+      if (Object.keys(cartMap).length === 0) return;
+      cartMap = {};
+      saveCart();
+      showToast("Cart cleared");
+    });
+    document.getElementById("sendCartWhatsappBtn").addEventListener("click", () => {
+      const entries = Object.keys(cartMap)
+        .map(id => {
+          const item = products.find(p => p && p.id === id);
+          const qty = Number(cartMap[id]) || 0;
+          return item && qty > 0 ? { item, qty } : null;
+        })
+        .filter(Boolean);
+      if (entries.length === 0) {
+        showToast("Add items to your cart first");
+        return;
+      }
+      const customerNote = (document.getElementById("cartCustomerName").value || "").trim();
+      const lines = ["Hello Parshav Sales, I would like to inquire/order these items:"];
+      lines.push("");
+      let totalAmt = 0;
+      entries.forEach(({ item, qty }, idx) => {
+        const unit = Number(item.price) || 0;
+        const sub = unit * qty;
+        totalAmt += sub;
+        lines.push(`${idx + 1}. ${String(item.name || "Item")} x ${qty} = ${formatINR(sub)}`);
+      });
+      lines.push("");
+      lines.push(`Estimated Total: ${formatINR(totalAmt)} (no online payment)`);
+      lines.push(`Store Location: ${shopLocation}`);
+      if (customerNote) lines.push(`Note: ${customerNote}`);
+      const waUrl = `https://wa.me/${WHATSAPP_ORDER_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+      showToast("Opening WhatsApp with your order...");
     });
 
     // Contact & Location Modal
@@ -1872,7 +2411,81 @@
       if (e.target.id === "contactModal") document.getElementById("contactModal").classList.add("hidden");
     });
 
-    // Owner Login
+    // Owner Login (Email + 10-minute OTP + Password)
+    function clearOtpState() {
+      activeOtp = null;
+      if (otpCountdownTimer) {
+        clearInterval(otpCountdownTimer);
+        otpCountdownTimer = null;
+      }
+      const t = document.getElementById("otpTimerText");
+      if (t) t.textContent = "";
+      const box = document.getElementById("otpStatusBox");
+      if (box) box.classList.add("hidden");
+    }
+
+    function startOtpCountdown() {
+      if (otpCountdownTimer) clearInterval(otpCountdownTimer);
+      const tick = () => {
+        const t = document.getElementById("otpTimerText");
+        if (!activeOtp || !t) { clearOtpState(); return; }
+        const remain = Math.max(0, Math.floor((activeOtp.expiresAt - Date.now()) / 1000));
+        if (remain <= 0) {
+          clearOtpState();
+          const err = document.getElementById("loginError");
+          err.textContent = "OTP expired. Please request a new OTP.";
+          err.classList.remove("hidden");
+          return;
+        }
+        const mm = String(Math.floor(remain / 60)).padStart(2, "0");
+        const ss = String(remain % 60).padStart(2, "0");
+        t.textContent = `(expires in ${mm}:${ss})`;
+      };
+      tick();
+      otpCountdownTimer = setInterval(tick, 1000);
+    }
+
+    function generateSixDigitOtp() {
+      if (window.crypto && crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        crypto.getRandomValues(arr);
+        return String(100000 + (arr[0] % 900000));
+      }
+      return String(100000 + Math.floor(Math.random() * 900000));
+    }
+
+    document.getElementById("generateOtpBtn").addEventListener("click", () => {
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const err = document.getElementById("loginError");
+      const box = document.getElementById("otpStatusBox");
+      if (!email) {
+        err.textContent = "Please enter the linked email ID first.";
+        err.classList.remove("hidden");
+        return;
+      }
+      if (sha256Hex(OWNER_SALT + ":" + email) !== OWNER_EMAIL_HASH) {
+        err.textContent = "This email ID is not linked to the owner account.";
+        err.classList.remove("hidden");
+        clearOtpState();
+        return;
+      }
+      err.classList.add("hidden");
+      const code = generateSixDigitOtp();
+      activeOtp = {
+        codeHash: sha256Hex(OWNER_SALT + ":otp:" + code),
+        expiresAt: Date.now() + OTP_TTL_MS
+      };
+      startOtpCountdown();
+      if (typeof window.PARSHAV_EMAIL_SEND === "function") {
+        window.PARSHAV_EMAIL_SEND(email, code);
+        box.textContent = "OTP sent to your linked email ID (valid for 10 minutes).";
+      } else {
+        box.innerHTML = "<strong>No email server configured on static hosting.</strong> Use this 10-minute OTP to verify login: <strong style='letter-spacing:0.12em;'>" + code + "</strong>";
+      }
+      box.classList.remove("hidden");
+      showToast("10-minute OTP generated");
+    });
+
     document.getElementById("ownerHeaderBtn").addEventListener("click", () => {
       if (isOwnerLoggedIn) {
         isOwnerView = true;
@@ -1881,6 +2494,7 @@
       } else {
         document.getElementById("loginError").classList.add("hidden");
         document.getElementById("loginForm").reset();
+        clearOtpState();
         document.getElementById("loginModal").classList.remove("hidden");
       }
     });
@@ -1894,17 +2508,27 @@
     });
     document.getElementById("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const u = document.getElementById("loginUser").value.trim();
-      const p = document.getElementById("loginPass").value;
-      if (sha256Hex(OWNER_SALT + ":" + u + ":" + p) === OWNER_CRED_HASH) {
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const otp = document.getElementById("loginOtp").value.trim();
+      const pass = document.getElementById("loginPass").value;
+      const err = document.getElementById("loginError");
+      if (!activeOtp || Date.now() > activeOtp.expiresAt) {
+        err.textContent = "Please generate a valid 10-minute OTP first.";
+        err.classList.remove("hidden");
+        clearOtpState();
+        return;
+      }
+      const otpOk = sha256Hex(OWNER_SALT + ":otp:" + otp) === activeOtp.codeHash;
+      const credOk = sha256Hex(OWNER_SALT + ":" + email + ":" + pass) === OWNER_EMAIL_PASS_HASH;
+      if (otpOk && credOk) {
+        clearOtpState();
         isOwnerLoggedIn = true;
         isOwnerView = true;
         closeLogin();
         renderAll();
         showToast("Signed in to Seller Dashboard");
       } else {
-        const err = document.getElementById("loginError");
-        err.textContent = "Invalid username or password.";
+        err.textContent = !otpOk ? "Invalid OTP code." : "Invalid email ID or password.";
         err.classList.remove("hidden");
       }
     });
@@ -1912,6 +2536,7 @@
     function doLogout() {
       isOwnerLoggedIn = false;
       isOwnerView = false;
+      clearOtpState();
       resetProductForm();
       renderAll();
       showToast("Logged out");
@@ -1931,6 +2556,7 @@
         return;
       }
       saveLocation(val);
+      recordUpdate("Updated location", val);
       showToast(cloudDb ? "Store location updated for all visitors!" : "Location updated in this browser!");
     }
     document.getElementById("saveLocationBtn").addEventListener("click", handleSaveLocation);
@@ -1956,6 +2582,7 @@
       }
       errEl.classList.add("hidden");
       saveCategories([...sellerCategories, val]);
+      recordUpdate("Added category", val);
       input.value = "";
       document.getElementById("prodCategory").value = val;
       showToast("Category \"" + val + "\" added!");
@@ -1974,6 +2601,7 @@
       const cat = btn.getAttribute("data-del-cat");
       if (!confirm(`Remove category "${cat}"? Existing items stay in All Items.`)) return;
       saveCategories(sellerCategories.filter(c => c !== cat));
+      recordUpdate("Removed category", cat);
       showToast("Removed category \"" + cat + "\"");
     });
 
@@ -2021,12 +2649,14 @@
         const updatedItem = { ...existing, name, price, category, desc, image: imgFinal };
         const updated = products.map(p => p.id === editingId ? updatedItem : p);
         if (saveProducts(updated, updatedItem, null)) {
+          recordUpdate("Edited product", name + " (" + formatINR(price) + ")");
           showToast(cloudDb ? "Updated \"" + name + "\" for all visitors!" : "Updated \"" + name + "\"!");
           resetProductForm();
         }
       } else {
         const newItem = { id: "p_" + Date.now(), name, price, category, desc, image: imgFinal, createdAt: Date.now() };
         if (saveProducts([newItem, ...products], newItem, null)) {
+          recordUpdate("Added product", name + " (" + formatINR(price) + ")");
           showToast(cloudDb ? "Published \"" + name + "\" for all visitors!" : "Published \"" + name + "\"!");
           resetProductForm();
         }
@@ -2062,6 +2692,9 @@
         const item = products.find(p => p.id === id);
         if (!item || !confirm(`Delete "${item.name}" from the live catalog?`)) return;
         if (saveProducts(products.filter(p => p.id !== id), null, id)) {
+          delete cartMap[id];
+          safeSetStorage(STORAGE_KEY_CART, JSON.stringify(cartMap));
+          recordUpdate("Deleted product", item.name);
           if (editingId === id) resetProductForm();
           showToast("Product removed");
         }
@@ -2126,10 +2759,21 @@
               .catch(err => { reportCloudError(err); showToast("Cloud import error: " + (err.code || err.message)); });
           }
         }
+        recordUpdate("Imported catalog", (Array.isArray(data.products) ? data.products.length : 0) + " items");
         showToast("Catalog imported and updated live!");
       } catch (err) {
         showToast("Invalid catalog JSON file.");
       }
+    });
+
+    document.getElementById("clearUpdateLogBtn").addEventListener("click", () => {
+      if (updateLogs.length === 0) return;
+      if (!confirm("Clear the update history log?")) return;
+      updateLogs = [];
+      safeSetStorage(STORAGE_KEY_UPDATES, JSON.stringify(updateLogs));
+      broadcastUpdate("logs", updateLogs);
+      renderUpdateLog();
+      showToast("Update log cleared");
     });
 
     // Dynamic sticky header offset so category strip never overlaps scrolled items
