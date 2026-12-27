@@ -27,8 +27,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
@@ -252,57 +252,96 @@ fun TopCatalogHeader(
                 }
             }
 
-            // Shopping Cart button with live badge
-            IconButton(
-                onClick = onCartClick,
-                modifier = Modifier.testTag("header_cart_button"),
+            // Compact Cart button with live badge and visible "Cart" heading
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .widthIn(min = 48.dp)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .semantics { contentDescription = "Cart, $cartCount items" }
+                    .clickable { onCartClick() }
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .testTag("header_cart_button"),
             ) {
-                BadgedBox(
-                    badge = {
-                        if (cartCount > 0) {
-                            Badge(
-                                containerColor = Saffron,
-                                contentColor = TextPrimary,
-                            ) {
-                                Text(
-                                    text = if (cartCount > 99) "99+" else cartCount.toString(),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    },
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.ShoppingCart,
-                        contentDescription = "Shopping cart, $cartCount items",
-                        tint = PureWhite,
-                        modifier = Modifier.size(22.dp),
+                    BadgedBox(
+                        badge = {
+                            if (cartCount > 0) {
+                                Badge(
+                                    containerColor = Saffron,
+                                    contentColor = TextPrimary,
+                                ) {
+                                    Text(
+                                        text = if (cartCount > 99) "99+" else cartCount.toString(),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ShoppingCart,
+                            contentDescription = null,
+                            tint = PureWhite,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.cart_label),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 11.sp,
+                        ),
+                        color = PureWhite,
+                        maxLines = 1,
                     )
                 }
             }
 
-            // Compact Contact button (48dp touch target, crisp 38dp green circle)
+            Spacer(modifier = Modifier.width(2.dp))
+
+            // Compact Contacts button with Contacts icon and visible "Contacts" label
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .semantics { contentDescription = "Contact Vikash Kumar Jain" }
+                    .widthIn(min = 52.dp)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .semantics { contentDescription = "Contacts" }
                     .clickable { onContactClick() }
+                    .padding(horizontal = 2.dp, vertical = 2.dp)
                     .testTag("header_contact_button"),
             ) {
                 Surface(
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(9.dp),
                     color = EmeraldGreen,
                     border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.35f)),
-                    modifier = Modifier.size(38.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                    ) {
                         Icon(
-                            imageVector = Icons.Filled.Call,
+                            imageVector = Icons.Filled.Contacts,
                             contentDescription = null,
                             tint = PureWhite,
                             modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.contacts_label),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 11.sp,
+                            ),
+                            color = PureWhite,
+                            maxLines = 1,
                         )
                     }
                 }

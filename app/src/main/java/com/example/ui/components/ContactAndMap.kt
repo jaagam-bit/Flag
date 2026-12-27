@@ -260,14 +260,19 @@ fun ContactOwnerDialog(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "Contact Parshav Sales",
+                    text = "Contacts",
                     style = MaterialTheme.typography.headlineSmall,
                     color = AshokaNavy,
                 )
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("contact_close_button"),
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = "Close",
+                        contentDescription = "Close contacts",
+                        tint = AshokaNavyDeep,
+                        modifier = Modifier.size(30.dp),
                     )
                 }
             }

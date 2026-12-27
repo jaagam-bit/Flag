@@ -44,4 +44,6 @@
     <string name="live_sync_active">Live updates</string>
     <string name="catalog_showcase_note">Catalog showcase • Live updates when owner edits items or location.</string>
     <string name="browse_categories">Browse Categories</string>
+    <string name="cart_label">Cart</string>
+    <string name="contacts_label">Contacts</string>
 </resources>

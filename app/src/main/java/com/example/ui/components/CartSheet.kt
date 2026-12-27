@@ -178,7 +178,7 @@ fun ShoppingCartBottomSheet(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "Shopping Cart",
+                            text = "Cart",
                             style = MaterialTheme.typography.headlineSmall,
                             color = TextPrimary,
                         )
