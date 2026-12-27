@@ -236,6 +236,16 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                                 shopLocation = state.shopLocation,
                                 sellerCategories = state.sellerCategories,
                                 editingProduct = state.editingProduct,
+                                activeOrders = state.activeOrders,
+                                completedOrders = state.completedOrders,
+                                isDailyEmailVerified = state.isDailyEmailVerified,
+                                dailyVerifyExpiresAt = state.dailyVerifyExpiresAt,
+                                linkedMobileMasked = state.linkedMobileMasked,
+                                onReverifyDailyEmail = viewModel::forceReverifyDailyEmail,
+                                onMarkOrderViewed = viewModel::markOrderViewed,
+                                onCompleteOrder = viewModel::completeOrder,
+                                onRestoreOrder = viewModel::restoreOrder,
+                                onDeleteOrder = viewModel::deleteOrder,
                                 updateLogs = state.updateLogs,
                                 lastUpdatedAt = state.lastUpdatedAt,
                                 onClearUpdateLogs = viewModel::clearUpdateLogs,
@@ -271,7 +281,7 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                 )
             }
 
-            // Shopping Cart Sheet (Flipkart-style, sends order via WhatsApp to 9412611325)
+            // Shopping Cart Sheet (Flipkart-style, logs App & WhatsApp orders to Owner queue)
             if (showCartSheet) {
                 ShoppingCartBottomSheet(
                     cartItems = state.cartItems,
@@ -280,14 +290,17 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                     onIncrement = viewModel::incrementCart,
                     onDecrement = viewModel::decrementCart,
                     onClearCart = viewModel::clearCart,
+                    onPlaceOrder = viewModel::placeOrder,
                     onDismiss = { showCartSheet = false },
                 )
             }
 
-            // Business Owner Login Modal (Email + 10-min OTP + Password)
+            // Business Owner Login Modal (Daily Email OTP + Username & Password)
             if (state.showLoginDialog) {
                 OwnerLoginDialog(
                     errorMessage = state.loginError,
+                    isDailyEmailVerified = state.isDailyEmailVerified,
+                    dailyVerifyExpiresAt = state.dailyVerifyExpiresAt,
                     otpExpiresAt = state.otpExpiresAt,
                     generatedOtpPreview = state.generatedOtpPreview,
                     otpStatusMessage = state.otpStatusMessage,

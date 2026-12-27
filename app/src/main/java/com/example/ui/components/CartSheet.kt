@@ -59,6 +59,7 @@ import coil.compose.AsyncImage
 import com.example.data.CurrencyFormatter
 import com.example.data.ProductImageResolver
 import com.example.ui.CartItemUi
+import com.example.ui.OrderRecord
 import com.example.ui.theme.AshokaNavy
 import com.example.ui.theme.AshokaNavySoft
 import com.example.ui.theme.CardBorder
@@ -134,6 +135,7 @@ fun ShoppingCartBottomSheet(
     onIncrement: (Long) -> Unit,
     onDecrement: (Long) -> Unit,
     onClearCart: () -> Unit,
+    onPlaceOrder: (source: String, customerNote: String) -> OrderRecord?,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -321,35 +323,71 @@ fun ShoppingCartBottomSheet(
 
                     Button(
                         onClick = {
-                            val orderMessage = buildWhatsAppOrderMessage(
-                                cartItems = cartItems,
-                                estimatedTotal = estimatedTotal,
-                                customerName = customerName.trim(),
-                                shopLocation = shopLocation,
-                            )
-                            StoreContactInfo.openWhatsAppOrder(context, orderMessage)
+                            val ord = onPlaceOrder("App", customerName)
+                            if (ord != null) {
+                                customerName = ""
+                                onDismiss()
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = EmeraldGreen,
+                            containerColor = AshokaNavy,
                             contentColor = PureWhite,
                         ),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .testTag("cart_send_whatsapp_button"),
+                            .testTag("cart_place_order_button"),
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Send on WhatsApp",
+                            text = "Place Order",
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
                         )
                     }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = {
+                        val itemsSnapshot = cartItems
+                        val totalSnapshot = estimatedTotal
+                        val noteSnapshot = customerName.trim()
+                        val ord = onPlaceOrder("WhatsApp", noteSnapshot)
+                        if (ord != null) {
+                            val orderMessage = buildWhatsAppOrderMessage(
+                                orderNumber = ord.orderNumber,
+                                cartItems = itemsSnapshot,
+                                estimatedTotal = totalSnapshot,
+                                customerName = noteSnapshot,
+                                shopLocation = shopLocation,
+                            )
+                            StoreContactInfo.openWhatsAppOrder(context, orderMessage)
+                            customerName = ""
+                            onDismiss()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldGreen,
+                        contentColor = PureWhite,
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("cart_send_whatsapp_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Send Order on WhatsApp",
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -442,6 +480,7 @@ private fun CartItemRow(
 }
 
 private fun buildWhatsAppOrderMessage(
+    orderNumber: Int,
     cartItems: List<CartItemUi>,
     estimatedTotal: Double,
     customerName: String,
@@ -449,7 +488,7 @@ private fun buildWhatsAppOrderMessage(
 ): String {
     val lines = mutableListOf<String>()
     lines += "Hello ${StoreContactInfo.OWNER_NAME} (Parshav Sales),"
-    lines += "I would like to inquire/order the following items:"
+    lines += "Order #$orderNumber — I would like to inquire/order these items:"
     lines += ""
     cartItems.forEachIndexed { idx, item ->
         lines += "${idx + 1}. ${item.product.name}"

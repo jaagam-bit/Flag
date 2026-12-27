@@ -92,6 +92,7 @@ import com.example.data.CurrencyFormatter
 import com.example.data.ProductCategories
 import com.example.data.ProductEntity
 import com.example.data.ProductImageResolver
+import com.example.ui.OrderRecord
 import com.example.ui.UpdateLogEntry
 import com.example.ui.theme.AshokaNavy
 import com.example.ui.theme.AshokaNavyDeep
@@ -117,14 +118,17 @@ import kotlinx.coroutines.delay
 @Composable
 fun OwnerLoginDialog(
     errorMessage: String?,
+    isDailyEmailVerified: Boolean,
+    dailyVerifyExpiresAt: Long?,
     otpExpiresAt: Long?,
     generatedOtpPreview: String?,
     otpStatusMessage: String?,
     otpError: String?,
     onSendOtp: (String) -> Unit,
     onDismiss: () -> Unit,
-    onLogin: (email: String, otp: String, password: String) -> Unit,
+    onLogin: (username: String, password: String, email: String, otp: String) -> Unit,
 ) {
+    var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var otpInput by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -141,6 +145,17 @@ fun OwnerLoginDialog(
                 if (left <= 0L) break
                 delay(1000L)
             }
+        }
+    }
+
+    val dailyRemainingText = remember(isDailyEmailVerified, dailyVerifyExpiresAt) {
+        if (isDailyEmailVerified && dailyVerifyExpiresAt != null) {
+            val leftMs = (dailyVerifyExpiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
+            val hrs = leftMs / 3_600_000L
+            val mins = (leftMs % 3_600_000L) / 60_000L
+            "${hrs}h ${mins}m remaining"
+        } else {
+            ""
         }
     }
 
@@ -172,11 +187,22 @@ fun OwnerLoginDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
-                Text(
-                    text = "Enter your linked email, request a 10-minute OTP, and sign in with your password.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
-                )
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isDailyEmailVerified) EmeraldSoft else SaffronSoft,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = if (isDailyEmailVerified) {
+                            "Today's email verification is active ($dailyRemainingText). Sign in with username and password."
+                        } else {
+                            "Once-a-day email check required. Verify your linked email OTP along with your username and password."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isDailyEmailVerified) EmeraldDark else TextPrimary,
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
 
                 val shownError = errorMessage ?: otpError
                 if (shownError != null) {
@@ -194,79 +220,91 @@ fun OwnerLoginDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text("Linked Email ID") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("login_email_input"),
-                )
-
-                Button(
-                    onClick = { onSendOtp(email) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Saffron,
-                        contentColor = TextPrimary,
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("login_send_otp_button"),
-                ) {
-                    Text(
-                        text = if (generatedOtpPreview != null) "Resend 6-Digit OTP" else "Send OTP (10 min)",
-                        fontWeight = FontWeight.Bold,
+                if (!isDailyEmailVerified) {
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = { Text("Linked Email ID (Daily Check)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("login_email_input"),
                     )
-                }
 
-                if (generatedOtpPreview != null && otpStatusMessage != null) {
-                    Surface(
+                    Button(
+                        onClick = { onSendOtp(email) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Saffron,
+                            contentColor = TextPrimary,
+                        ),
                         shape = RoundedCornerShape(10.dp),
-                        color = AshokaNavySoft,
-                        border = BorderStroke(1.dp, AshokaNavy.copy(alpha = 0.25f)),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("login_send_otp_button"),
                     ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(10.dp),
+                        Text(
+                            text = if (generatedOtpPreview != null) "Resend 6-Digit OTP" else "Send OTP (10 min)",
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+
+                    if (generatedOtpPreview != null && otpStatusMessage != null) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = AshokaNavySoft,
+                            border = BorderStroke(1.dp, AshokaNavy.copy(alpha = 0.25f)),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(
-                                text = otpStatusMessage,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AshokaNavyDeep,
-                            )
-                            Text(
-                                text = "Preview OTP: $generatedOtpPreview",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = AshokaNavy,
-                                modifier = Modifier.testTag("login_otp_preview_code"),
-                            )
-                            if (timerLabel != null) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(10.dp),
+                            ) {
                                 Text(
-                                    text = timerLabel,
+                                    text = otpStatusMessage,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (remainingSeconds > 0L) EmeraldDark else ErrorRed,
-                                    fontWeight = FontWeight.SemiBold,
+                                    color = AshokaNavyDeep,
                                 )
+                                Text(
+                                    text = "Preview OTP: $generatedOtpPreview",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = AshokaNavy,
+                                    modifier = Modifier.testTag("login_otp_preview_code"),
+                                )
+                                if (timerLabel != null) {
+                                    Text(
+                                        text = timerLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (remainingSeconds > 0L) EmeraldDark else ErrorRed,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
                         }
                     }
+
+                    OutlinedTextField(
+                        value = otpInput,
+                        onValueChange = { otpInput = it.filter { ch -> ch.isDigit() }.take(6) },
+                        label = { Text("6-Digit OTP") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("login_otp_input"),
+                    )
                 }
 
                 OutlinedTextField(
-                    value = otpInput,
-                    onValueChange = { otpInput = it.filter { ch -> ch.isDigit() }.take(6) },
-                    label = { Text("6-Digit OTP") },
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text(stringResource(R.string.username_label)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("login_otp_input"),
+                        .testTag("login_username_input"),
                 )
 
                 OutlinedTextField(
@@ -304,7 +342,7 @@ fun OwnerLoginDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onLogin(email, otpInput, password) },
+                onClick = { onLogin(username, password, email, otpInput) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AshokaNavy,
                     contentColor = PureWhite,
@@ -327,6 +365,16 @@ fun SellerDashboardScreen(
     shopLocation: String,
     sellerCategories: List<String>,
     editingProduct: ProductEntity?,
+    activeOrders: List<OrderRecord>,
+    completedOrders: List<OrderRecord>,
+    isDailyEmailVerified: Boolean,
+    dailyVerifyExpiresAt: Long?,
+    linkedMobileMasked: String,
+    onReverifyDailyEmail: () -> Unit,
+    onMarkOrderViewed: (Long) -> Unit,
+    onCompleteOrder: (Long) -> Unit,
+    onRestoreOrder: (Long) -> Unit,
+    onDeleteOrder: (Long) -> Unit,
     updateLogs: List<UpdateLogEntry>,
     lastUpdatedAt: Long?,
     onClearUpdateLogs: () -> Unit,
@@ -480,6 +528,28 @@ fun SellerDashboardScreen(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
+            // Daily Verification Status & Linked Mobile
+            item(key = "daily_verify_banner") {
+                DailyVerificationStatusBanner(
+                    isDailyEmailVerified = isDailyEmailVerified,
+                    dailyVerifyExpiresAt = dailyVerifyExpiresAt,
+                    linkedMobileMasked = linkedMobileMasked,
+                    onReverifyClick = onReverifyDailyEmail,
+                )
+            }
+
+            // 0. Orders Received (Chronological FIFO — First Order on Top)
+            item(key = "orders_queue_card") {
+                OrdersQueueCard(
+                    activeOrders = activeOrders,
+                    completedOrders = completedOrders,
+                    onMarkViewed = onMarkOrderViewed,
+                    onCompleteOrder = onCompleteOrder,
+                    onRestoreOrder = onRestoreOrder,
+                    onDeleteOrder = onDeleteOrder,
+                )
+            }
+
             // 1. Set / Update Business Location Card
             item(key = "location_card") {
                 Card(

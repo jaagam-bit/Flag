@@ -894,6 +894,150 @@
       white-space: nowrap;
     }
 
+    /* ---- Daily Verification & Owner Orders Queue ---- */
+    .verify-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+    .verify-banner.ok {
+      background: var(--green-soft);
+      border: 1px solid #A8DFAC;
+      color: var(--green-dark);
+    }
+    .verify-banner.warn {
+      background: var(--saffron-soft);
+      border: 1px solid #F3CF9A;
+      color: #6B3D00;
+    }
+    .order-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .order-tab {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .order-tab.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+    .order-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .order-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--bg);
+    }
+    .order-card.unviewed {
+      border-color: var(--saffron);
+      background: #FFFBF4;
+    }
+    .order-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .order-num {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+    .order-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .order-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .order-badge.wa { background: var(--green-soft); color: var(--green-dark); }
+    .order-badge.app { background: var(--navy-soft); color: var(--navy); }
+    .order-badge.new { background: var(--saffron); color: #161A23; }
+    .order-badge.viewed { background: #E9ECF2; color: var(--text); }
+    .order-badge.done { background: var(--green-dark); color: #fff; }
+    .order-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .order-item img {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #ECEFF5;
+      flex-shrink: 0;
+    }
+    .order-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .order-item-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .order-item-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .order-meta {
+      font-size: 0.77rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .order-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
     /* ---- Responsive adjustments ---- */
     @media (max-width: 720px) {
       .hero-count { display: none; }
@@ -1137,6 +1281,24 @@
         </div>
       </div>
 
+      <!-- Daily Security Status & Linked Account -->
+      <div id="ownerVerifyStatusBar" class="verify-banner ok"></div>
+
+      <!-- 0. Customer Orders Queue (Chronological — First Order on Top) -->
+      <div class="panel">
+        <div class="section-bar" style="margin-bottom:8px;">
+          <div>
+            <h3 style="margin:0;">Orders Received (First Order on Top)</h3>
+            <p class="panel-note" style="margin:2px 0 0;">Shows photo, item name &amp; quantity for every cart order from WhatsApp or this website, with viewed &amp; completion timestamps.</p>
+          </div>
+        </div>
+        <div class="order-tabs">
+          <button type="button" class="order-tab active" id="tabActiveOrdersBtn">Active Orders (<span id="activeOrdersCount">0</span>)</button>
+          <button type="button" class="order-tab" id="tabCompletedOrdersBtn">Completed (<span id="completedOrdersCount">0</span>)</button>
+        </div>
+        <div class="order-list" id="ordersQueueList"></div>
+      </div>
+
       <!-- 1. Store Location Updater -->
       <div class="panel">
         <h3>1. Business Store Location</h3>
@@ -1314,33 +1476,41 @@
         </div>
         <div class="cart-total-amt" id="cartEstimatedTotal">₹0</div>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-outline" id="clearCartBtn">Clear</button>
-        <button type="button" class="btn btn-green" id="sendCartWhatsappBtn" style="flex:1;">Send on WhatsApp</button>
+        <button type="button" class="btn btn-primary" id="placeAppOrderBtn" style="flex:1;min-width:120px;">Place Order</button>
+        <button type="button" class="btn btn-green" id="sendCartWhatsappBtn" style="flex:1;min-width:140px;">Send on WhatsApp</button>
       </div>
     </div>
   </aside>
 
-  <!-- ============ OWNER LOGIN MODAL (Email + 10-min OTP + Password) ============ -->
+  <!-- ============ OWNER LOGIN MODAL (Daily Email OTP + Username & Password) ============ -->
   <div class="modal-backdrop hidden" id="loginModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
       <div class="modal-head">
         <h3 id="loginModalTitle">Business Owner Login</h3>
         <button type="button" class="search-clear" id="closeLoginModalBtn" aria-label="Close">&times;</button>
       </div>
+      <div id="dailyVerifyBanner" class="verify-banner warn"></div>
       <div id="loginError" class="form-error hidden"></div>
       <div id="otpStatusBox" class="otp-notice hidden"></div>
       <form id="loginForm" novalidate>
-        <div class="field" style="margin-bottom:10px;">
-          <label for="loginEmail">Linked Email ID</label>
-          <div class="otp-row">
-            <input type="email" id="loginEmail" autocomplete="email" placeholder="Enter linked email" style="flex:1;" required />
-            <button type="button" class="btn btn-outline" id="generateOtpBtn" style="height:40px;white-space:nowrap;">Send OTP</button>
+        <div id="dailyEmailOtpSection">
+          <div class="field" style="margin-bottom:10px;">
+            <label for="loginEmail">Linked Email ID (Once-a-Day Check)</label>
+            <div class="otp-row">
+              <input type="email" id="loginEmail" autocomplete="email" placeholder="Enter linked email" style="flex:1;" />
+              <button type="button" class="btn btn-outline" id="generateOtpBtn" style="height:40px;white-space:nowrap;">Send OTP</button>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label for="loginOtp">6-Digit OTP <span id="otpTimerText" style="font-weight:600;color:var(--muted);"></span></label>
+            <input type="text" id="loginOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Valid for 10 minutes" />
           </div>
         </div>
         <div class="field" style="margin-bottom:10px;">
-          <label for="loginOtp">6-Digit OTP <span id="otpTimerText" style="font-weight:600;color:var(--muted);"></span></label>
-          <input type="text" id="loginOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Valid for 10 minutes" required />
+          <label for="loginUser">Username</label>
+          <input type="text" id="loginUser" autocomplete="username" required />
         </div>
         <div class="field" style="margin-bottom:14px;">
           <label for="loginPass">Password</label>
@@ -1348,7 +1518,7 @@
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end;">
           <button type="button" class="btn btn-outline" id="cancelLoginBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary">Verify &amp; Sign In</button>
+          <button type="submit" class="btn btn-primary">Sign In</button>
         </div>
       </form>
     </div>
@@ -1434,9 +1604,13 @@
       return H.map(x => ("00000000" + x.toString(16)).slice(-8)).join("");
     }
 
-    const OWNER_EMAIL_HASH = "2b6541c80f44566eb7777349fa41d43afa700f1eceb32685bb3e5de19197c5af";
-    const OWNER_EMAIL_PASS_HASH = "88d74f49754bbd72b5f0a704e9547ff935f809207a65d47bdff7e363c50d6df1";
+    const OWNER_USER_HASH = "f1cdcf65e83fd0448c5dd81f54f0a95d2abd8f4e6baa632733d159f00a5ff861";
+    const OWNER_CRED_HASH = "9470902718d266241e483ed60e3b3a775b5989aad0243233a44dd07d22cfb9c6";
+    const OWNER_EMAIL_HASH = "a82592e2b9693d36311b774c5f7a10579c02dc82bdb200691cf1597f824d4b5e";
+    const OWNER_MOBILE_HASH = "2579e098f660590e8df8e1eed4d989a532a6b673ea03621b9ac0620353155d76";
+    const OWNER_LINKED_MOBILE = "9412611325";
     const OTP_TTL_MS = 10 * 60 * 1000;
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
     const WHATSAPP_ORDER_NUMBER = "919412611325";
 
     const STORAGE_KEY_PRODUCTS = "parshav_sales_products_v1";
@@ -1444,6 +1618,9 @@
     const STORAGE_KEY_CATEGORIES = "parshav_sales_categories_v1";
     const STORAGE_KEY_CART = "parshav_sales_cart_v1";
     const STORAGE_KEY_UPDATES = "parshav_sales_updates_v1";
+    const STORAGE_KEY_ORDERS = "parshav_sales_orders_v1";
+    const STORAGE_KEY_ORDER_SEQ = "parshav_sales_order_seq_v1";
+    const STORAGE_KEY_DAILY_VERIFY = "parshav_sales_daily_verify_v1";
     const DEFAULT_LOCATION = "Chandni Chowk, Delhi";
 
     const DEFAULT_SELLER_CATEGORIES = [
@@ -1654,9 +1831,178 @@
       return [];
     }
 
+    function loadOrders() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ORDERS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function loadDailyVerify() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DAILY_VERIFY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && typeof parsed.verifiedAt === "number") {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
     let sellerCategories = loadCategories();
     let cartMap = loadCart(); // { [productId]: qty }
     let updateLogs = loadUpdateLogs();
+    let orders = loadOrders();
+    let orderTab = "active"; // "active" | "completed"
+    let dailyVerify = loadDailyVerify();
+
+    function isDailyEmailVerified() {
+      return !!(
+        dailyVerify &&
+        dailyVerify.emailHash === OWNER_EMAIL_HASH &&
+        dailyVerify.mobileHash === OWNER_MOBILE_HASH &&
+        (Date.now() - dailyVerify.verifiedAt) < ONE_DAY_MS
+      );
+    }
+
+    function saveDailyVerification() {
+      dailyVerify = {
+        verifiedAt: Date.now(),
+        emailHash: OWNER_EMAIL_HASH,
+        mobileHash: OWNER_MOBILE_HASH
+      };
+      safeSetStorage(STORAGE_KEY_DAILY_VERIFY, JSON.stringify(dailyVerify));
+    }
+
+    function clearDailyVerification() {
+      dailyVerify = null;
+      try { localStorage.removeItem(STORAGE_KEY_DAILY_VERIFY); } catch (e) {}
+    }
+
+    function getRemainingDailyCheckLabel() {
+      if (!isDailyEmailVerified()) return "";
+      const leftMs = Math.max(0, ONE_DAY_MS - (Date.now() - dailyVerify.verifiedAt));
+      const hrs = Math.floor(leftMs / 3600000);
+      const mins = Math.floor((leftMs % 3600000) / 60000);
+      return `${hrs}h ${mins}m remaining`;
+    }
+
+    function nextOrderNumber() {
+      let seq = 0;
+      try { seq = parseInt(localStorage.getItem(STORAGE_KEY_ORDER_SEQ) || "0", 10) || 0; } catch (e) {}
+      const maxExisting = orders.reduce((m, o) => Math.max(m, Number(o.orderNumber) || 0), 0);
+      const next = Math.max(seq, maxExisting) + 1;
+      safeSetStorage(STORAGE_KEY_ORDER_SEQ, String(next));
+      return next;
+    }
+
+    function saveOrdersLocal() {
+      safeSetStorage(STORAGE_KEY_ORDERS, JSON.stringify(orders));
+      broadcastUpdate("orders", orders);
+    }
+
+    function syncOrderToCloud(order) {
+      if (!cloudDb || !order || !order.id) return;
+      try {
+        cloudDb.collection("orders").doc(String(order.id)).set(order).catch(() => {});
+      } catch (e) {}
+    }
+
+    function recordCartOrder(source) {
+      const entries = Object.keys(cartMap)
+        .map(id => {
+          const item = products.find(p => p && p.id === id);
+          const qty = Number(cartMap[id]) || 0;
+          return item && qty > 0 ? { item, qty } : null;
+        })
+        .filter(Boolean);
+      if (entries.length === 0) return null;
+      const customerNote = (document.getElementById("cartCustomerName").value || "").trim();
+      let totalAmt = 0;
+      const items = entries.map(({ item, qty }) => {
+        const unit = Number(item.price) || 0;
+        const sub = unit * qty;
+        totalAmt += sub;
+        const cat = String(item.category || "Flags & Banners");
+        return {
+          productId: String(item.id),
+          name: String(item.name || "Item"),
+          category: cat,
+          qty: qty,
+          unitPrice: unit,
+          subtotal: sub,
+          image: safeImageUrl(item.image, cat.toUpperCase())
+        };
+      });
+      const order = {
+        id: "ord_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        orderNumber: nextOrderNumber(),
+        source: source === "WhatsApp" ? "WhatsApp" : "Website",
+        status: "active",
+        customerNote: customerNote,
+        storeLocation: shopLocation,
+        items: items,
+        estimatedTotal: totalAmt,
+        createdAt: Date.now(),
+        viewedAt: null,
+        completedAt: null
+      };
+      orders = [...orders, order];
+      saveOrdersLocal();
+      syncOrderToCloud(order);
+      renderOrdersQueue();
+      return order;
+    }
+
+    function markOrderViewed(orderId) {
+      const target = orders.find(o => o && o.id === orderId);
+      if (!target || target.viewedAt) return;
+      target.viewedAt = Date.now();
+      saveOrdersLocal();
+      syncOrderToCloud(target);
+      renderOrdersQueue();
+    }
+
+    function completeOrder(orderId) {
+      const target = orders.find(o => o && o.id === orderId);
+      if (!target) return;
+      if (!target.viewedAt) target.viewedAt = Date.now();
+      target.status = "completed";
+      target.completedAt = Date.now();
+      saveOrdersLocal();
+      syncOrderToCloud(target);
+      recordUpdate("Order Completed", `Order #${target.orderNumber} dispatched`);
+      renderOrdersQueue();
+      showToast(`Order #${target.orderNumber} marked completed & removed from active list`);
+    }
+
+    function restoreOrder(orderId) {
+      const target = orders.find(o => o && o.id === orderId);
+      if (!target) return;
+      target.status = "active";
+      target.completedAt = null;
+      saveOrdersLocal();
+      syncOrderToCloud(target);
+      renderOrdersQueue();
+      showToast(`Order #${target.orderNumber} moved back to Active`);
+    }
+
+    function deleteOrder(orderId) {
+      const target = orders.find(o => o && o.id === orderId);
+      orders = orders.filter(o => o && o.id !== orderId);
+      saveOrdersLocal();
+      if (cloudDb) {
+        try { cloudDb.collection("orders").doc(String(orderId)).delete().catch(() => {}); } catch (e) {}
+      }
+      renderOrdersQueue();
+      if (target) showToast(`Removed Order #${target.orderNumber}`);
+    }
 
     function safeSetStorage(key, value) {
       try {
@@ -1829,6 +2175,8 @@
       shopLocation = loadLocation();
       sellerCategories = loadCategories();
       updateLogs = loadUpdateLogs();
+      orders = loadOrders();
+      dailyVerify = loadDailyVerify();
       renderAll();
     }
 
@@ -1853,6 +2201,9 @@
         } else if (msg.type === "logs" && Array.isArray(msg.payload)) {
           updateLogs = msg.payload;
           renderUpdateLog();
+        } else if (msg.type === "orders" && Array.isArray(msg.payload)) {
+          orders = msg.payload;
+          renderOrdersQueue();
         } else if (msg.type === "cart" && msg.payload && typeof msg.payload === "object") {
           cartMap = msg.payload;
           renderProducts();
@@ -1864,7 +2215,7 @@
       };
     }
     window.addEventListener("storage", (e) => {
-      if (!e.key || e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES || e.key === STORAGE_KEY_UPDATES || e.key === STORAGE_KEY_CART) {
+      if (!e.key || e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES || e.key === STORAGE_KEY_UPDATES || e.key === STORAGE_KEY_CART || e.key === STORAGE_KEY_ORDERS || e.key === STORAGE_KEY_DAILY_VERIFY) {
         if (e.key === STORAGE_KEY_CART || !e.key) {
           cartMap = loadCart();
           renderCartUI();
@@ -1923,6 +2274,21 @@
           }
         }, err => {
           reportCloudError(err);
+        });
+
+        // Optional cross-device orders listener (works automatically once Firestore rules allow /orders)
+        cloudDb.collection("orders").orderBy("createdAt", "asc").onSnapshot(snap => {
+          if (!snap.empty) {
+            const cloudOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const byId = {};
+            orders.forEach(o => { if (o && o.id) byId[o.id] = o; });
+            cloudOrders.forEach(o => { if (o && o.id) byId[o.id] = o; });
+            orders = Object.values(byId).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+            safeSetStorage(STORAGE_KEY_ORDERS, JSON.stringify(orders));
+            renderOrdersQueue();
+          }
+        }, () => {
+          // Silently fall back to local storage if Firestore rules don't include /orders yet
         });
       } catch (err) {
         reportCloudError(err);
@@ -2214,6 +2580,109 @@
       `).join("");
     }
 
+    function renderOwnerVerifyStatusBar() {
+      const bar = document.getElementById("ownerVerifyStatusBar");
+      if (!bar) return;
+      const verified = isDailyEmailVerified();
+      const maskedMobile = "+91 ••••••" + OWNER_LINKED_MOBILE.slice(-4);
+      bar.className = "verify-banner " + (verified ? "ok" : "warn");
+      if (verified) {
+        bar.innerHTML = `<div><strong>Daily email verification active</strong> (${escapeHtml(getRemainingDailyCheckLabel())}) &bull; Linked mobile: <strong>${escapeHtml(maskedMobile)}</strong></div>
+          <button type="button" class="btn btn-outline" id="reverifyDailyBtn" style="height:34px;font-size:0.78rem;">Re-verify Email</button>`;
+      } else {
+        bar.innerHTML = `<div><strong>Daily email check due</strong> &bull; Linked mobile: <strong>${escapeHtml(maskedMobile)}</strong></div>
+          <button type="button" class="btn btn-outline" id="reverifyDailyBtn" style="height:34px;font-size:0.78rem;">Verify Now</button>`;
+      }
+      const btn = document.getElementById("reverifyDailyBtn");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          clearDailyVerification();
+          isOwnerLoggedIn = false;
+          isOwnerView = false;
+          renderAll();
+          openLoginModal();
+        });
+      }
+    }
+
+    function renderOrdersQueue() {
+      const listEl = document.getElementById("ordersQueueList");
+      const activeCountEl = document.getElementById("activeOrdersCount");
+      const compCountEl = document.getElementById("completedOrdersCount");
+      const tabActive = document.getElementById("tabActiveOrdersBtn");
+      const tabComp = document.getElementById("tabCompletedOrdersBtn");
+      if (!listEl) return;
+
+      const activeList = orders
+        .filter(o => o && o.status !== "completed")
+        .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0)); // FIFO: oldest on top
+      const completedList = orders
+        .filter(o => o && o.status === "completed")
+        .sort((a, b) => (Number(b.completedAt || b.createdAt) || 0) - (Number(a.completedAt || a.createdAt) || 0));
+
+      if (activeCountEl) activeCountEl.textContent = String(activeList.length);
+      if (compCountEl) compCountEl.textContent = String(completedList.length);
+      if (tabActive) tabActive.classList.toggle("active", orderTab === "active");
+      if (tabComp) tabComp.classList.toggle("active", orderTab === "completed");
+
+      const shown = orderTab === "active" ? activeList : completedList;
+      if (shown.length === 0) {
+        listEl.innerHTML = `<div style="font-size:0.84rem;color:var(--muted);padding:10px 0;">${
+          orderTab === "active"
+            ? "No active orders right now. Orders placed from the cart (via WhatsApp or Website) will appear here with the first order on top."
+            : "No completed orders yet."
+        }</div>`;
+        return;
+      }
+
+      listEl.innerHTML = shown.map((ord, idx) => {
+        const isDone = ord.status === "completed";
+        const isUnviewed = !ord.viewedAt;
+        const srcClass = ord.source === "WhatsApp" ? "wa" : "app";
+        const itemsHtml = (Array.isArray(ord.items) ? ord.items : []).map(it => `
+          <div class="order-item">
+            <img src="${escapeHtml(safeImageUrl(it.image, String(it.category || "ITEM").toUpperCase()))}" alt="${escapeHtml(String(it.name || "Item"))}" />
+            <div class="order-item-info">
+              <div class="order-item-name">${escapeHtml(String(it.name || "Item"))}</div>
+              <div class="order-item-sub">Qty: <strong>${Number(it.qty) || 1}</strong> &times; ${formatINR(it.unitPrice)} = <strong>${formatINR(it.subtotal)}</strong></div>
+            </div>
+          </div>`).join("");
+
+        return `
+          <div class="order-card ${isUnviewed && !isDone ? "unviewed" : ""}" data-order-id="${escapeHtml(ord.id)}">
+            <div class="order-head">
+              <div class="order-num">#${Number(ord.orderNumber) || (idx + 1)} ${orderTab === "active" ? `<span style="font-size:0.74rem;color:var(--muted);font-weight:600;">(Queue #${idx + 1})</span>` : ""}</div>
+              <div class="order-badges">
+                <span class="order-badge ${srcClass}">${escapeHtml(String(ord.source || "Website"))}</span>
+                ${isDone
+                  ? `<span class="order-badge done">Completed</span>`
+                  : (isUnviewed ? `<span class="order-badge new">New / Unviewed</span>` : `<span class="order-badge viewed">Viewed</span>`)}
+              </div>
+            </div>
+            <div class="order-items">${itemsHtml}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:0.94rem;color:var(--navy);margin-top:4px;">
+              <span>Estimated Total</span>
+              <span>${formatINR(ord.estimatedTotal)}</span>
+            </div>
+            <div class="order-meta">
+              ${ord.customerNote ? `<div><strong>Customer / Note:</strong> ${escapeHtml(String(ord.customerNote))}</div>` : ""}
+              <div><strong>Placed:</strong> ${escapeHtml(formatDateTime(ord.createdAt))}</div>
+              <div><strong>Owner Viewed:</strong> ${ord.viewedAt ? escapeHtml(formatDateTime(ord.viewedAt)) : "Not viewed yet"}</div>
+              ${isDone && ord.completedAt ? `<div><strong>Completed &amp; Dispatched:</strong> ${escapeHtml(formatDateTime(ord.completedAt))}</div>` : ""}
+            </div>
+            <div class="order-actions">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${!isDone && isUnviewed ? `<button type="button" class="btn btn-outline" data-order-view="${escapeHtml(ord.id)}" style="height:36px;font-size:0.8rem;">Mark Viewed</button>` : ""}
+                ${!isDone
+                  ? `<button type="button" class="btn btn-green" data-order-done="${escapeHtml(ord.id)}" style="height:36px;font-size:0.8rem;">Complete &amp; Dispatch</button>`
+                  : `<button type="button" class="btn btn-outline" data-order-restore="${escapeHtml(ord.id)}" style="height:36px;font-size:0.8rem;">Move to Active</button>`}
+              </div>
+              <button type="button" class="btn btn-danger" data-order-del="${escapeHtml(ord.id)}" style="height:34px;font-size:0.78rem;">Remove</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
     function renderAll() {
       updateSyncBadge();
       renderLocation();
@@ -2222,6 +2691,8 @@
       renderInventory();
       renderCartUI();
       renderUpdateLog();
+      renderOwnerVerifyStatusBar();
+      renderOrdersQueue();
       renderViews();
     }
 
@@ -2369,6 +2840,18 @@
       saveCart();
       showToast("Cart cleared");
     });
+    document.getElementById("placeAppOrderBtn").addEventListener("click", () => {
+      const ord = recordCartOrder("Website");
+      if (!ord) {
+        showToast("Add items to your cart first");
+        return;
+      }
+      cartMap = {};
+      saveCart();
+      document.getElementById("cartCustomerName").value = "";
+      closeCart();
+      showToast(`Order #${ord.orderNumber} saved for Owner review`);
+    });
     document.getElementById("sendCartWhatsappBtn").addEventListener("click", () => {
       const entries = Object.keys(cartMap)
         .map(id => {
@@ -2381,8 +2864,9 @@
         showToast("Add items to your cart first");
         return;
       }
+      const ord = recordCartOrder("WhatsApp");
       const customerNote = (document.getElementById("cartCustomerName").value || "").trim();
-      const lines = ["Hello Parshav Sales, I would like to inquire/order these items:"];
+      const lines = [`Hello Parshav Sales, Order #${ord ? ord.orderNumber : ""} — I would like to inquire/order these items:`];
       lines.push("");
       let totalAmt = 0;
       entries.forEach(({ item, qty }, idx) => {
@@ -2397,7 +2881,33 @@
       if (customerNote) lines.push(`Note: ${customerNote}`);
       const waUrl = `https://wa.me/${WHATSAPP_ORDER_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
       window.open(waUrl, "_blank", "noopener,noreferrer");
-      showToast("Opening WhatsApp with your order...");
+      cartMap = {};
+      saveCart();
+      document.getElementById("cartCustomerName").value = "";
+      closeCart();
+      showToast(`Order #${ord ? ord.orderNumber : ""} logged & opening WhatsApp...`);
+    });
+
+    // Owner Orders Queue Tabs & Actions
+    document.getElementById("tabActiveOrdersBtn").addEventListener("click", () => {
+      orderTab = "active";
+      renderOrdersQueue();
+    });
+    document.getElementById("tabCompletedOrdersBtn").addEventListener("click", () => {
+      orderTab = "completed";
+      renderOrdersQueue();
+    });
+    document.getElementById("ordersQueueList").addEventListener("click", (e) => {
+      const doneBtn = e.target.closest("[data-order-done]");
+      if (doneBtn) { completeOrder(doneBtn.getAttribute("data-order-done")); return; }
+      const restoreBtn = e.target.closest("[data-order-restore]");
+      if (restoreBtn) { restoreOrder(restoreBtn.getAttribute("data-order-restore")); return; }
+      const delBtn = e.target.closest("[data-order-del]");
+      if (delBtn) { deleteOrder(delBtn.getAttribute("data-order-del")); return; }
+      const viewBtn = e.target.closest("[data-order-view]");
+      if (viewBtn) { markOrderViewed(viewBtn.getAttribute("data-order-view")); return; }
+      const card = e.target.closest("[data-order-id]");
+      if (card) markOrderViewed(card.getAttribute("data-order-id"));
     });
 
     // Contact & Location Modal
@@ -2411,7 +2921,7 @@
       if (e.target.id === "contactModal") document.getElementById("contactModal").classList.add("hidden");
     });
 
-    // Owner Login (Email + 10-minute OTP + Password)
+    // Owner Login (Once-a-day Email OTP verification + Username & Password)
     function clearOtpState() {
       activeOtp = null;
       if (otpCountdownTimer) {
@@ -2422,6 +2932,27 @@
       if (t) t.textContent = "";
       const box = document.getElementById("otpStatusBox");
       if (box) box.classList.add("hidden");
+    }
+
+    function updateLoginModalMode() {
+      const section = document.getElementById("dailyEmailOtpSection");
+      const banner = document.getElementById("dailyVerifyBanner");
+      const verified = isDailyEmailVerified();
+      if (section) section.classList.toggle("hidden", verified);
+      if (banner) {
+        banner.className = "verify-banner " + (verified ? "ok" : "warn");
+        banner.textContent = verified
+          ? `Today's email verification is active (${getRemainingDailyCheckLabel()}). Sign in with your username and password.`
+          : "Once-a-day email check required. Verify your linked email OTP along with your username and password.";
+      }
+    }
+
+    function openLoginModal() {
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("loginForm").reset();
+      clearOtpState();
+      updateLoginModalMode();
+      document.getElementById("loginModal").classList.remove("hidden");
     }
 
     function startOtpCountdown() {
@@ -2480,7 +3011,7 @@
         window.PARSHAV_EMAIL_SEND(email, code);
         box.textContent = "OTP sent to your linked email ID (valid for 10 minutes).";
       } else {
-        box.innerHTML = "<strong>No email server configured on static hosting.</strong> Use this 10-minute OTP to verify login: <strong style='letter-spacing:0.12em;'>" + code + "</strong>";
+        box.innerHTML = "<strong>No email server configured on static hosting.</strong> Use this 10-minute OTP to verify today's check: <strong style='letter-spacing:0.12em;'>" + code + "</strong>";
       }
       box.classList.remove("hidden");
       showToast("10-minute OTP generated");
@@ -2492,10 +3023,7 @@
         renderAll();
         window.scrollTo({ top: 0 });
       } else {
-        document.getElementById("loginError").classList.add("hidden");
-        document.getElementById("loginForm").reset();
-        clearOtpState();
-        document.getElementById("loginModal").classList.remove("hidden");
+        openLoginModal();
       }
     });
     function closeLogin() {
@@ -2508,19 +3036,36 @@
     });
     document.getElementById("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-      const otp = document.getElementById("loginOtp").value.trim();
+      const user = document.getElementById("loginUser").value.trim().toLowerCase();
       const pass = document.getElementById("loginPass").value;
       const err = document.getElementById("loginError");
-      if (!activeOtp || Date.now() > activeOtp.expiresAt) {
-        err.textContent = "Please generate a valid 10-minute OTP first.";
-        err.classList.remove("hidden");
-        clearOtpState();
-        return;
+      const verifiedAlready = isDailyEmailVerified();
+
+      if (!verifiedAlready) {
+        const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+        const otp = document.getElementById("loginOtp").value.trim();
+        if (sha256Hex(OWNER_SALT + ":" + email) !== OWNER_EMAIL_HASH) {
+          err.textContent = "Daily email check required: enter the linked email ID.";
+          err.classList.remove("hidden");
+          return;
+        }
+        if (!activeOtp || Date.now() > activeOtp.expiresAt) {
+          err.textContent = "Please generate a valid 10-minute OTP first.";
+          err.classList.remove("hidden");
+          clearOtpState();
+          return;
+        }
+        if (sha256Hex(OWNER_SALT + ":otp:" + otp) !== activeOtp.codeHash) {
+          err.textContent = "Invalid 6-digit OTP code.";
+          err.classList.remove("hidden");
+          return;
+        }
       }
-      const otpOk = sha256Hex(OWNER_SALT + ":otp:" + otp) === activeOtp.codeHash;
-      const credOk = sha256Hex(OWNER_SALT + ":" + email + ":" + pass) === OWNER_EMAIL_PASS_HASH;
-      if (otpOk && credOk) {
+
+      const userOk = sha256Hex(OWNER_SALT + ":" + user) === OWNER_USER_HASH;
+      const credOk = sha256Hex(OWNER_SALT + ":" + user + ":" + pass) === OWNER_CRED_HASH;
+      if (userOk && credOk) {
+        if (!verifiedAlready) saveDailyVerification();
         clearOtpState();
         isOwnerLoggedIn = true;
         isOwnerView = true;
@@ -2528,7 +3073,7 @@
         renderAll();
         showToast("Signed in to Seller Dashboard");
       } else {
-        err.textContent = !otpOk ? "Invalid OTP code." : "Invalid email ID or password.";
+        err.textContent = "Invalid username or password.";
         err.classList.remove("hidden");
       }
     });
