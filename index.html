@@ -1564,7 +1564,7 @@
     <div class="drawer-head">
       <div>
         <div style="font-weight:800;font-size:1.08rem;">Cart</div>
-        <div style="font-size:0.72rem;color:#FFD9AE;">No online payment • Send order on WhatsApp</div>
+        <div style="font-size:0.72rem;color:#FFD9AE;">No online payment • Place order for Owner review</div>
       </div>
       <button type="button" class="icon-btn" id="closeCartBtn" aria-label="Close cart" style="font-size:1.5rem;">&times;</button>
     </div>
@@ -1584,8 +1584,7 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-outline" id="clearCartBtn">Clear</button>
-        <button type="button" class="btn btn-primary" id="placeAppOrderBtn" style="flex:1;min-width:120px;">Place Order</button>
-        <button type="button" class="btn btn-green" id="sendCartWhatsappBtn" style="flex:1;min-width:140px;">Send on WhatsApp</button>
+        <button type="button" class="btn btn-primary" id="placeAppOrderBtn" style="flex:1;min-width:140px;">Place Order</button>
       </div>
     </div>
   </aside>
@@ -3021,8 +3020,8 @@
       if (badge) badge.textContent = String(totalQty);
       const totalEl = document.getElementById("cartEstimatedTotal");
       if (totalEl) totalEl.textContent = formatINR(totalAmt);
-      const sendBtn = document.getElementById("sendCartWhatsappBtn");
-      if (sendBtn) sendBtn.disabled = entries.length === 0;
+      const placeBtn = document.getElementById("placeAppOrderBtn");
+      if (placeBtn) placeBtn.disabled = entries.length === 0;
 
       const listEl = document.getElementById("cartItemsList");
       if (!listEl) return;
@@ -3398,46 +3397,6 @@
       showToast(groupedWithCount > 0 && custDisplay
         ? `Added Order #${ord.orderNumber} to ${custDisplay}'s combined active list`
         : `Order #${ord.orderNumber} saved for Owner review`);
-    });
-    document.getElementById("sendCartWhatsappBtn").addEventListener("click", () => {
-      const entries = Object.keys(cartMap)
-        .map(id => {
-          const item = products.find(p => p && p.id === id);
-          const qty = Number(cartMap[id]) || 0;
-          return item && qty > 0 ? { item, qty } : null;
-        })
-        .filter(Boolean);
-      if (entries.length === 0) {
-        showToast("Add items to your cart first");
-        return;
-      }
-      const res = recordCartOrder("WhatsApp");
-      const ord = res ? res.order : null;
-      const groupedWithCount = res ? res.groupedWithCount : 0;
-      const customerNote = (document.getElementById("cartCustomerName").value || "").trim();
-      const lines = [`Hello Parshav Sales, Order #${ord ? ord.orderNumber : ""} — I would like to inquire/order these items:`];
-      lines.push("");
-      let totalAmt = 0;
-      entries.forEach(({ item, qty }, idx) => {
-        const unit = Number(item.price) || 0;
-        const sub = unit * qty;
-        totalAmt += sub;
-        lines.push(`${idx + 1}. ${String(item.name || "Item")} x ${qty} = ${formatINR(sub)}`);
-      });
-      lines.push("");
-      lines.push(`Estimated Total: ${formatINR(totalAmt)} (no online payment)`);
-      lines.push(`Store Location: ${shopLocation}`);
-      if (customerNote) lines.push(`Note: ${customerNote}`);
-      const waUrl = `https://wa.me/${WHATSAPP_ORDER_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
-      window.open(waUrl, "_blank", "noopener,noreferrer");
-      cartMap = {};
-      saveCart();
-      document.getElementById("cartCustomerName").value = "";
-      closeCart();
-      const custDisplay = ord ? extractDisplayCustomerName(ord.customerNote) : "";
-      showToast(ord && groupedWithCount > 0 && custDisplay
-        ? `Added Order #${ord.orderNumber} to ${custDisplay}'s list & opening WhatsApp...`
-        : `Order #${ord ? ord.orderNumber : ""} logged & opening WhatsApp...`);
     });
 
     // Owner Orders Queue Tabs & Actions

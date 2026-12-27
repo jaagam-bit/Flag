@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -47,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -138,7 +136,6 @@ fun ShoppingCartBottomSheet(
     onPlaceOrder: (source: String, customerNote: String) -> OrderRecord?,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var customerName by remember { mutableStateOf("") }
     val totalUnits = cartItems.sumOf { it.quantity }
@@ -225,7 +222,7 @@ fun ShoppingCartBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Select products using \"Add to Cart\" to build your WhatsApp order.",
+                        text = "Select products using \"Add to Cart\" to build your order.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMuted,
                         textAlign = TextAlign.Center,
@@ -283,7 +280,7 @@ fun ShoppingCartBottomSheet(
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                text = "No online payment • Final price confirmed on WhatsApp",
+                                text = "No online payment • Final price confirmed by owner",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextSecondary,
                             )
@@ -345,49 +342,6 @@ fun ShoppingCartBottomSheet(
                             maxLines = 1,
                         )
                     }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Button(
-                    onClick = {
-                        val itemsSnapshot = cartItems
-                        val totalSnapshot = estimatedTotal
-                        val noteSnapshot = customerName.trim()
-                        val ord = onPlaceOrder("WhatsApp", noteSnapshot)
-                        if (ord != null) {
-                            val orderMessage = buildWhatsAppOrderMessage(
-                                orderNumber = ord.orderNumber,
-                                cartItems = itemsSnapshot,
-                                estimatedTotal = totalSnapshot,
-                                customerName = noteSnapshot,
-                                shopLocation = shopLocation,
-                            )
-                            StoreContactInfo.openWhatsAppOrder(context, orderMessage)
-                            customerName = ""
-                            onDismiss()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = EmeraldGreen,
-                        contentColor = PureWhite,
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("cart_send_whatsapp_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Send Order on WhatsApp",
-                        fontWeight = FontWeight.Bold,
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -477,29 +431,4 @@ private fun CartItemRow(
             }
         }
     }
-}
-
-private fun buildWhatsAppOrderMessage(
-    orderNumber: Int,
-    cartItems: List<CartItemUi>,
-    estimatedTotal: Double,
-    customerName: String,
-    shopLocation: String,
-): String {
-    val lines = mutableListOf<String>()
-    lines += "Hello ${StoreContactInfo.OWNER_NAME} (Parshav Sales),"
-    lines += "Order #$orderNumber — I would like to inquire/order these items:"
-    lines += ""
-    cartItems.forEachIndexed { idx, item ->
-        lines += "${idx + 1}. ${item.product.name}"
-        lines += "   Qty: ${item.quantity} x ${CurrencyFormatter.formatCompact(item.product.priceInr)} = ${CurrencyFormatter.formatCompact(item.lineTotal)}"
-    }
-    lines += ""
-    lines += "Estimated Total: ${CurrencyFormatter.formatCompact(estimatedTotal)}"
-    lines += "(No online payment made — please confirm availability & final amount)"
-    if (customerName.isNotEmpty()) {
-        lines += "Customer Name: $customerName"
-    }
-    lines += "Store: $shopLocation"
-    return lines.joinToString("\n")
 }
