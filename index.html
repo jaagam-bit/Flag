@@ -1475,33 +1475,33 @@
         </form>
       </div>
 
-      <!-- 4. Manage Existing Inventory -->
+      <!-- 4. Update Tracking & Activity History -->
       <div class="panel">
-        <h3>4. Live Catalog Inventory (<span id="invCount">0</span>)</h3>
+        <div class="section-bar" style="margin-bottom:8px;">
+          <div>
+            <h3 style="margin:0;">4. Update Tracking (Date &amp; Time Log)</h3>
+            <p class="panel-note" style="margin:2px 0 0;">Last updated: <strong id="lastUpdatedLabel">No updates recorded yet</strong></p>
+          </div>
+          <button type="button" class="btn btn-outline" id="clearUpdateLogBtn" style="height:34px;font-size:0.78rem;">Clear Log</button>
+        </div>
+        <div class="log-list" id="updateLogList"></div>
+      </div>
+
+      <!-- 5. Manage Existing Inventory -->
+      <div class="panel">
+        <h3>5. Live Catalog Inventory (<span id="invCount">0</span>)</h3>
         <div class="inv-list" id="inventoryList"></div>
       </div>
 
-      <!-- 5. Backup & Transfer Catalog Across Devices -->
+      <!-- 6. Backup & Transfer Catalog Across Devices -->
       <div class="panel">
-        <h3>5. Backup &amp; Transfer Catalog (Cross-Device)</h3>
+        <h3>6. Backup &amp; Transfer Catalog (Cross-Device)</h3>
         <p class="panel-note">Because GitHub Pages is a static website, browser storage only updates tabs on <strong>this device &amp; browser</strong>. Export your catalog as a JSON file to back it up or import it on another device. For automatic real-time updates to all visitors on every device, connect a cloud database (e.g., Firebase Firestore) in <code>index.html</code>.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="btn btn-primary" id="exportCatalogBtn">Export Catalog (.json)</button>
           <label class="btn btn-outline" for="importCatalogInput" style="cursor:pointer;">Import Catalog (.json)</label>
           <input type="file" id="importCatalogInput" accept="application/json,.json" class="hidden" />
         </div>
-      </div>
-
-      <!-- 6. Update Tracking & Activity History -->
-      <div class="panel">
-        <div class="section-bar" style="margin-bottom:8px;">
-          <div>
-            <h3 style="margin:0;">6. Update Tracking (Date &amp; Time Log)</h3>
-            <p class="panel-note" style="margin:2px 0 0;">Last updated: <strong id="lastUpdatedLabel">No updates recorded yet</strong></p>
-          </div>
-          <button type="button" class="btn btn-outline" id="clearUpdateLogBtn" style="height:34px;font-size:0.78rem;">Clear Log</button>
-        </div>
-        <div class="log-list" id="updateLogList"></div>
       </div>
     </section>
   </main>

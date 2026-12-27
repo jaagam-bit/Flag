@@ -948,7 +948,16 @@ fun SellerDashboardScreen(
                 }
             }
 
-            // 3. Live Inventory List
+            // 4. Update Tracking (Date & Time Log) Card
+            item(key = "update_log_card") {
+                UpdateTrackingCard(
+                    updateLogs = updateLogs,
+                    lastUpdatedAt = lastUpdatedAt,
+                    onClearLogs = onClearUpdateLogs,
+                )
+            }
+
+            // 5. Live Inventory List
             item(key = "inventory_header") {
                 Text(
                     text = "${stringResource(R.string.live_inventory)} (${products.size})",
@@ -963,15 +972,6 @@ fun SellerDashboardScreen(
                     product = item,
                     onEdit = { onStartEdit(item) },
                     onDelete = { onRequestDelete(item) },
-                )
-            }
-
-            // 4. Update Tracking (Date & Time Log) Card
-            item(key = "update_log_card") {
-                UpdateTrackingCard(
-                    updateLogs = updateLogs,
-                    lastUpdatedAt = lastUpdatedAt,
-                    onClearLogs = onClearUpdateLogs,
                 )
             }
         }
