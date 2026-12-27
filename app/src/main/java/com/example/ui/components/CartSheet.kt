@@ -252,7 +252,7 @@ fun ShoppingCartBottomSheet(
                 OutlinedTextField(
                     value = customerName,
                     onValueChange = { customerName = it },
-                    label = { Text("Your Name (optional)") },
+                    label = { Text("Your Name (groups repeat orders within 2 days)") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()

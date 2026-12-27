@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Publish
@@ -92,6 +93,7 @@ import com.example.data.CurrencyFormatter
 import com.example.data.ProductCategories
 import com.example.data.ProductEntity
 import com.example.data.ProductImageResolver
+import com.example.ui.GroupedOrderUi
 import com.example.ui.OrderRecord
 import com.example.ui.UpdateLogEntry
 import com.example.ui.theme.AshokaNavy
@@ -113,44 +115,28 @@ import com.example.ui.theme.TextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.delay
 
 @Composable
 fun OwnerLoginDialog(
     errorMessage: String?,
-    isDailyEmailVerified: Boolean,
-    dailyVerifyExpiresAt: Long?,
-    otpExpiresAt: Long?,
-    generatedOtpPreview: String?,
-    otpStatusMessage: String?,
-    otpError: String?,
-    onSendOtp: (String) -> Unit,
+    isSessionValid24h: Boolean,
+    sessionExpiresAt: Long?,
+    hasSavedCredentials: Boolean,
+    savedUsername: String?,
+    canUseBiometricUnlock: Boolean,
+    onBiometricUnlockClick: () -> Unit,
     onDismiss: () -> Unit,
-    onLogin: (username: String, password: String, email: String, otp: String) -> Unit,
+    onLogin: (username: String, password: String) -> Unit,
 ) {
-    var username by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var otpInput by remember { mutableStateOf("") }
+    var username by remember(isSessionValid24h, savedUsername) {
+        mutableStateOf(if (isSessionValid24h && !savedUsername.isNullOrBlank()) savedUsername else "")
+    }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var remainingSeconds by remember { mutableStateOf(0L) }
 
-    LaunchedEffect(otpExpiresAt) {
-        if (otpExpiresAt == null) {
-            remainingSeconds = 0L
-        } else {
-            while (true) {
-                val left = ((otpExpiresAt - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
-                remainingSeconds = left
-                if (left <= 0L) break
-                delay(1000L)
-            }
-        }
-    }
-
-    val dailyRemainingText = remember(isDailyEmailVerified, dailyVerifyExpiresAt) {
-        if (isDailyEmailVerified && dailyVerifyExpiresAt != null) {
-            val leftMs = (dailyVerifyExpiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
+    val remainingLabel = remember(isSessionValid24h, sessionExpiresAt) {
+        if (isSessionValid24h && sessionExpiresAt != null) {
+            val leftMs = (sessionExpiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
             val hrs = leftMs / 3_600_000L
             val mins = (leftMs % 3_600_000L) / 60_000L
             "${hrs}h ${mins}m remaining"
@@ -159,17 +145,7 @@ fun OwnerLoginDialog(
         }
     }
 
-    val mins = remainingSeconds / 60L
-    val secs = remainingSeconds % 60L
-    val timerLabel = if (otpExpiresAt != null) {
-        if (remainingSeconds > 0L) {
-            "OTP valid: %02d:%02d".format(mins, secs)
-        } else {
-            "OTP expired — tap Send OTP again"
-        }
-    } else {
-        null
-    }
+    val showQuickUnlock = isSessionValid24h && hasSavedCredentials && canUseBiometricUnlock
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -189,112 +165,61 @@ fun OwnerLoginDialog(
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (isDailyEmailVerified) EmeraldSoft else SaffronSoft,
+                    color = if (isSessionValid24h) EmeraldSoft else SaffronSoft,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = if (isDailyEmailVerified) {
-                            "Today's email verification is active ($dailyRemainingText). Sign in with username and password."
+                        text = if (isSessionValid24h) {
+                            "Credentials saved on this device ($remainingLabel). Unlock with fingerprint / screen lock or enter your password."
                         } else {
-                            "Once-a-day email check required. Verify your linked email OTP along with your username and password."
+                            "Please enter your username and password (re-entry required once every 24 hours)."
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isDailyEmailVerified) EmeraldDark else TextPrimary,
+                        color = if (isSessionValid24h) EmeraldDark else TextPrimary,
                         modifier = Modifier.padding(10.dp),
                     )
                 }
 
-                val shownError = errorMessage ?: otpError
-                if (shownError != null) {
+                if (showQuickUnlock) {
+                    Button(
+                        onClick = onBiometricUnlockClick,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmeraldGreen,
+                            contentColor = PureWhite,
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("login_biometric_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Fingerprint,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Unlock with Fingerprint / Screen Lock",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                if (errorMessage != null) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = ErrorSoft,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = shownError,
+                            text = errorMessage,
                             style = MaterialTheme.typography.bodySmall,
                             color = ErrorRed,
                             modifier = Modifier.padding(10.dp),
                         )
                     }
-                }
-
-                if (!isDailyEmailVerified) {
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        label = { Text("Linked Email ID (Daily Check)") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("login_email_input"),
-                    )
-
-                    Button(
-                        onClick = { onSendOtp(email) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Saffron,
-                            contentColor = TextPrimary,
-                        ),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("login_send_otp_button"),
-                    ) {
-                        Text(
-                            text = if (generatedOtpPreview != null) "Resend 6-Digit OTP" else "Send OTP (10 min)",
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-
-                    if (generatedOtpPreview != null && otpStatusMessage != null) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = AshokaNavySoft,
-                            border = BorderStroke(1.dp, AshokaNavy.copy(alpha = 0.25f)),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(10.dp),
-                            ) {
-                                Text(
-                                    text = otpStatusMessage,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AshokaNavyDeep,
-                                )
-                                Text(
-                                    text = "Preview OTP: $generatedOtpPreview",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = AshokaNavy,
-                                    modifier = Modifier.testTag("login_otp_preview_code"),
-                                )
-                                if (timerLabel != null) {
-                                    Text(
-                                        text = timerLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (remainingSeconds > 0L) EmeraldDark else ErrorRed,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = otpInput,
-                        onValueChange = { otpInput = it.filter { ch -> ch.isDigit() }.take(6) },
-                        label = { Text("6-Digit OTP") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("login_otp_input"),
-                    )
                 }
 
                 OutlinedTextField(
@@ -342,7 +267,7 @@ fun OwnerLoginDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onLogin(username, password, email, otpInput) },
+                onClick = { onLogin(username, password) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AshokaNavy,
                     contentColor = PureWhite,
@@ -365,16 +290,17 @@ fun SellerDashboardScreen(
     shopLocation: String,
     sellerCategories: List<String>,
     editingProduct: ProductEntity?,
-    activeOrders: List<OrderRecord>,
+    activeOrderGroups: List<GroupedOrderUi>,
     completedOrders: List<OrderRecord>,
-    isDailyEmailVerified: Boolean,
-    dailyVerifyExpiresAt: Long?,
-    linkedMobileMasked: String,
-    onReverifyDailyEmail: () -> Unit,
-    onMarkOrderViewed: (Long) -> Unit,
-    onCompleteOrder: (Long) -> Unit,
+    isSessionValid24h: Boolean,
+    sessionExpiresAt: Long?,
+    hasSavedCredentials: Boolean,
+    onReenterCredentials: () -> Unit,
+    onForgetDevice: () -> Unit,
+    onMarkGroupViewed: (List<Long>) -> Unit,
+    onCompleteGroup: (List<Long>) -> Unit,
     onRestoreOrder: (Long) -> Unit,
-    onDeleteOrder: (Long) -> Unit,
+    onDeleteOrders: (List<Long>) -> Unit,
     updateLogs: List<UpdateLogEntry>,
     lastUpdatedAt: Long?,
     onClearUpdateLogs: () -> Unit,
@@ -528,25 +454,26 @@ fun SellerDashboardScreen(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            // Daily Verification Status & Linked Mobile
-            item(key = "daily_verify_banner") {
-                DailyVerificationStatusBanner(
-                    isDailyEmailVerified = isDailyEmailVerified,
-                    dailyVerifyExpiresAt = dailyVerifyExpiresAt,
-                    linkedMobileMasked = linkedMobileMasked,
-                    onReverifyClick = onReverifyDailyEmail,
+            // 24-Hour Session & Device Credential Status
+            item(key = "owner_session_banner") {
+                OwnerSessionStatusBanner(
+                    isSessionValid24h = isSessionValid24h,
+                    sessionExpiresAt = sessionExpiresAt,
+                    hasSavedCredentials = hasSavedCredentials,
+                    onReenterCredentialsClick = onReenterCredentials,
+                    onForgetDeviceClick = onForgetDevice,
                 )
             }
 
-            // 0. Orders Received (Chronological FIFO — First Order on Top)
+            // 0. Orders Received (Chronological FIFO — First Order on Top, Same-Name Grouped)
             item(key = "orders_queue_card") {
                 OrdersQueueCard(
-                    activeOrders = activeOrders,
+                    activeOrderGroups = activeOrderGroups,
                     completedOrders = completedOrders,
-                    onMarkViewed = onMarkOrderViewed,
-                    onCompleteOrder = onCompleteOrder,
+                    onMarkGroupViewed = onMarkGroupViewed,
+                    onCompleteGroup = onCompleteGroup,
                     onRestoreOrder = onRestoreOrder,
-                    onDeleteOrder = onDeleteOrder,
+                    onDeleteOrders = onDeleteOrders,
                 )
             }
 

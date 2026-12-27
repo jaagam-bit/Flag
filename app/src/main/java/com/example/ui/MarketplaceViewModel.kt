@@ -10,6 +10,7 @@ import com.example.data.ProductCategories
 import com.example.data.ProductEntity
 import com.example.data.ProductImageResolver
 import com.example.data.ProductRepository
+import com.example.security.DeviceCredentialStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +70,22 @@ data class OrderRecord(
     val completedAt: Long?,
 )
 
+data class GroupedOrderUi(
+    val customerKey: String,
+    val customerName: String,
+    val orders: List<OrderRecord>,
+    val orderIds: List<Long>,
+    val orderNumbers: List<Int>,
+    val sources: List<String>,
+    val notes: List<String>,
+    val items: List<OrderItemRecord>,
+    val estimatedTotal: Double,
+    val firstAt: Long,
+    val latestAt: Long,
+    val allViewed: Boolean,
+    val latestViewedAt: Long?,
+)
+
 data class MarketplaceUiState(
     val currentScreen: AppScreen = AppScreen.STOREFRONT,
     val searchQuery: String = "",
@@ -84,19 +101,17 @@ data class MarketplaceUiState(
     val cartEstimatedTotal: Double = 0.0,
     val orders: List<OrderRecord> = emptyList(),
     val activeOrders: List<OrderRecord> = emptyList(),
+    val activeOrderGroups: List<GroupedOrderUi> = emptyList(),
     val completedOrders: List<OrderRecord> = emptyList(),
     val updateLogs: List<UpdateLogEntry> = emptyList(),
     val lastUpdatedAt: Long? = null,
     val isOwnerLoggedIn: Boolean = false,
-    val isDailyEmailVerified: Boolean = false,
-    val dailyVerifyExpiresAt: Long? = null,
-    val linkedMobileMasked: String = MarketplaceViewModel.LINKED_MOBILE_MASKED,
+    val isSessionValid24h: Boolean = false,
+    val sessionExpiresAt: Long? = null,
+    val hasSavedCredentials: Boolean = false,
+    val savedUsername: String? = null,
     val showLoginDialog: Boolean = false,
     val loginError: String? = null,
-    val otpExpiresAt: Long? = null,
-    val generatedOtpPreview: String? = null,
-    val otpStatusMessage: String? = null,
-    val otpError: String? = null,
     val editingProduct: ProductEntity? = null,
     val selectedProductDetail: ProductEntity? = null,
     val pendingDeleteProduct: ProductEntity? = null,
@@ -106,6 +121,7 @@ data class MarketplaceUiState(
 class MarketplaceViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = ProductRepository(ParshavDatabase.getInstance(application).productDao())
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val credentialStore = DeviceCredentialStore(application)
     private val secureRandom = SecureRandom()
 
     private val currentScreen = MutableStateFlow(AppScreen.STOREFRONT)
@@ -118,12 +134,15 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     private val cartQuantities = MutableStateFlow(loadSavedCart())
     private val updateLogs = MutableStateFlow(loadSavedLogs())
     private val orders = MutableStateFlow(loadSavedOrders())
-    private val dailyVerifiedAt = MutableStateFlow(loadDailyVerifiedAt())
+    private val lastCredLoginAt = MutableStateFlow(credentialStore.getLastCredentialLoginAt())
+    private val hasSavedCreds = MutableStateFlow(credentialStore.hasSavedCredentials())
+    private val savedUsernameState = MutableStateFlow(
+        credentialStore.getSavedCredentials()?.username
+    )
 
     private val isOwnerLoggedIn = MutableStateFlow(false)
     private val showLoginDialog = MutableStateFlow(false)
     private val loginError = MutableStateFlow<String?>(null)
-    private val otpState = MutableStateFlow(OtpState())
 
     private val editingProduct = MutableStateFlow<ProductEntity?>(null)
     private val selectedProductDetail = MutableStateFlow<ProductEntity?>(null)
@@ -133,37 +152,17 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     private val _toastMessage = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val toastMessage: SharedFlow<String> = _toastMessage.asSharedFlow()
 
-    private fun loadDailyVerifiedAt(): Long? {
-        val ts = prefs.getLong(KEY_DAILY_VERIFIED_AT, 0L)
-        val savedEmail = prefs.getString(KEY_DAILY_EMAIL_HASH, null)
-        val savedMobile = prefs.getString(KEY_DAILY_MOBILE_HASH, null)
-        if (ts <= 0L || savedEmail != OWNER_EMAIL_HASH || savedMobile != OWNER_MOBILE_HASH) {
-            return null
-        }
-        return ts.takeIf { (System.currentTimeMillis() - it) < ONE_DAY_MS }
+    private fun isSessionWithin24h(ts: Long?): Boolean {
+        return ts != null &&
+            credentialStore.hasSavedCredentials() &&
+            (System.currentTimeMillis() - ts) < DeviceCredentialStore.TWENTY_FOUR_HOURS_MS
     }
 
-    private fun isCurrentlyDailyVerified(ts: Long?): Boolean {
-        return ts != null && (System.currentTimeMillis() - ts) < ONE_DAY_MS
-    }
-
-    private fun saveDailyVerification() {
-        val now = System.currentTimeMillis()
-        dailyVerifiedAt.value = now
-        prefs.edit()
-            .putLong(KEY_DAILY_VERIFIED_AT, now)
-            .putString(KEY_DAILY_EMAIL_HASH, OWNER_EMAIL_HASH)
-            .putString(KEY_DAILY_MOBILE_HASH, OWNER_MOBILE_HASH)
-            .apply()
-    }
-
-    private fun clearDailyVerification() {
-        dailyVerifiedAt.value = null
-        prefs.edit()
-            .remove(KEY_DAILY_VERIFIED_AT)
-            .remove(KEY_DAILY_EMAIL_HASH)
-            .remove(KEY_DAILY_MOBILE_HASH)
-            .apply()
+    private fun refreshCredentialState() {
+        lastCredLoginAt.value = credentialStore.getLastCredentialLoginAt()
+        val hasCreds = credentialStore.hasSavedCredentials()
+        hasSavedCreds.value = hasCreds
+        savedUsernameState.value = if (hasCreds) credentialStore.getSavedCredentials()?.username else null
     }
 
     private fun loadSavedCategories(): List<String> {
@@ -378,11 +377,11 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     private val extraState = combine(
         cartQuantities,
         updateLogs,
-        otpState,
         orders,
-        dailyVerifiedAt,
-    ) { cart, logs, otp, allOrders, verifiedAt ->
-        ExtraBundle(cart, logs, otp, allOrders, verifiedAt)
+        lastCredLoginAt,
+        hasSavedCreds,
+    ) { cart, logs, allOrders, loginTs, hasCreds ->
+        ExtraBundle(cart, logs, allOrders, loginTs, hasCreds)
     }
 
     val uiState: StateFlow<MarketplaceUiState> = combine(
@@ -401,10 +400,11 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         val activeOrders = extra.orders
             .filter { it.status != "completed" }
             .sortedBy { it.createdAt } // FIFO: oldest / first received on top
+        val activeOrderGroups = groupActiveOrders(activeOrders)
         val completedOrders = extra.orders
             .filter { it.status == "completed" }
             .sortedByDescending { it.completedAt ?: it.createdAt }
-        val dailyOk = isCurrentlyDailyVerified(extra.dailyVerifiedAt)
+        val sessionOk = isSessionWithin24h(extra.lastCredLoginAt)
 
         MarketplaceUiState(
             currentScreen = owner.screen,
@@ -421,18 +421,17 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
             cartEstimatedTotal = estimatedTotal,
             orders = extra.orders,
             activeOrders = activeOrders,
+            activeOrderGroups = activeOrderGroups,
             completedOrders = completedOrders,
             updateLogs = extra.logs,
             lastUpdatedAt = extra.logs.firstOrNull()?.timestamp,
             isOwnerLoggedIn = owner.isOwnerLoggedIn,
-            isDailyEmailVerified = dailyOk,
-            dailyVerifyExpiresAt = extra.dailyVerifiedAt?.let { it + ONE_DAY_MS },
+            isSessionValid24h = sessionOk,
+            sessionExpiresAt = extra.lastCredLoginAt?.let { it + DeviceCredentialStore.TWENTY_FOUR_HOURS_MS },
+            hasSavedCredentials = extra.hasSavedCredentials,
+            savedUsername = if (sessionOk) savedUsernameState.value else null,
             showLoginDialog = owner.showLoginDialog,
             loginError = owner.loginError,
-            otpExpiresAt = extra.otp.expiresAt,
-            generatedOtpPreview = extra.otp.code,
-            otpStatusMessage = extra.otp.statusMessage,
-            otpError = extra.otp.error,
             editingProduct = modals.editingProduct,
             selectedProductDetail = modals.selectedProductDetail,
             pendingDeleteProduct = modals.pendingDeleteProduct,
@@ -448,11 +447,15 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
             cartQuantities = cartQuantities.value,
             orders = orders.value,
             activeOrders = orders.value.filter { it.status != "completed" }.sortedBy { it.createdAt },
+            activeOrderGroups = groupActiveOrders(
+                orders.value.filter { it.status != "completed" }.sortedBy { it.createdAt }
+            ),
             completedOrders = orders.value.filter { it.status == "completed" }.sortedByDescending { it.completedAt ?: it.createdAt },
             updateLogs = updateLogs.value,
             lastUpdatedAt = updateLogs.value.firstOrNull()?.timestamp,
-            isDailyEmailVerified = isCurrentlyDailyVerified(dailyVerifiedAt.value),
-            dailyVerifyExpiresAt = dailyVerifiedAt.value?.let { it + ONE_DAY_MS },
+            isSessionValid24h = isSessionWithin24h(lastCredLoginAt.value),
+            sessionExpiresAt = lastCredLoginAt.value?.let { it + DeviceCredentialStore.TWENTY_FOUR_HOURS_MS },
+            hasSavedCredentials = hasSavedCreds.value,
         ),
     )
 
@@ -538,26 +541,43 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
             viewedAt = null,
             completedAt = null,
         )
+        val custKey = extractCustomerKey(record.customerNote)
+        val custDisplay = extractDisplayCustomerName(record.customerNote)
+        val groupedWithCount = if (custKey.isNotEmpty()) {
+            orders.value.count { existing ->
+                existing.status != "completed" &&
+                    extractCustomerKey(existing.customerNote) == custKey &&
+                    kotlin.math.abs(record.createdAt - existing.createdAt) <= GROUP_WINDOW_MS
+            }
+        } else {
+            0
+        }
         val nextOrders = orders.value + record
         orders.value = nextOrders
         persistOrders(nextOrders)
         cartQuantities.value = emptyMap()
         persistCart(emptyMap())
-        _toastMessage.tryEmit(
-            if (source == "WhatsApp") {
+        val toastText = when {
+            source == "WhatsApp" && groupedWithCount > 0 && custDisplay.isNotEmpty() ->
+                "Added Order #${record.orderNumber} to $custDisplay's list & opening WhatsApp"
+            source == "WhatsApp" ->
                 "Order #${record.orderNumber} logged & opening WhatsApp"
-            } else {
+            groupedWithCount > 0 && custDisplay.isNotEmpty() ->
+                "Added Order #${record.orderNumber} to $custDisplay's combined active list"
+            else ->
                 "Order #${record.orderNumber} sent to Owner view"
-            }
-        )
+        }
+        _toastMessage.tryEmit(toastText)
         return record
     }
 
-    fun markOrderViewed(orderId: Long) {
+    fun markOrdersViewed(orderIds: List<Long>) {
+        if (orderIds.isEmpty()) return
+        val idSet = orderIds.toSet()
         val now = System.currentTimeMillis()
         var changed = false
         val next = orders.value.map { ord ->
-            if (ord.id == orderId && ord.viewedAt == null) {
+            if (ord.id in idSet && ord.viewedAt == null) {
                 changed = true
                 ord.copy(viewedAt = now)
             } else {
@@ -570,12 +590,14 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun completeOrder(orderId: Long) {
+    fun completeOrders(orderIds: List<Long>) {
+        if (orderIds.isEmpty()) return
+        val idSet = orderIds.toSet()
         val now = System.currentTimeMillis()
-        var orderNum: Int? = null
+        val orderNums = mutableListOf<Int>()
         val next = orders.value.map { ord ->
-            if (ord.id == orderId) {
-                orderNum = ord.orderNumber
+            if (ord.id in idSet) {
+                orderNums += ord.orderNumber
                 ord.copy(
                     viewedAt = ord.viewedAt ?: now,
                     status = "completed",
@@ -587,9 +609,10 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         }
         orders.value = next
         persistOrders(next)
-        if (orderNum != null) {
-            recordUpdate("Order Completed", "Order #$orderNum dispatched")
-            _toastMessage.tryEmit("Order #$orderNum completed & removed from active list")
+        if (orderNums.isNotEmpty()) {
+            val label = orderNums.sorted().joinToString(", ") { "#$it" }
+            recordUpdate("Order Completed", "Order $label dispatched")
+            _toastMessage.tryEmit("Order $label completed & removed from active list")
         }
     }
 
@@ -606,11 +629,13 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         _toastMessage.tryEmit("Order moved back to Active")
     }
 
-    fun deleteOrder(orderId: Long) {
-        val next = orders.value.filterNot { it.id == orderId }
+    fun deleteOrders(orderIds: List<Long>) {
+        if (orderIds.isEmpty()) return
+        val idSet = orderIds.toSet()
+        val next = orders.value.filterNot { it.id in idSet }
         orders.value = next
         persistOrders(next)
-        _toastMessage.tryEmit("Order removed")
+        _toastMessage.tryEmit(if (orderIds.size > 1) "Combined orders removed" else "Order removed")
     }
 
     fun clearUpdateLogs() {
@@ -683,102 +708,101 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun openLoginDialog() {
-        if (isOwnerLoggedIn.value) {
+        refreshCredentialState()
+        if (isOwnerLoggedIn.value && isSessionWithin24h(lastCredLoginAt.value)) {
             currentScreen.value = AppScreen.SELLER_DASHBOARD
         } else {
-            dailyVerifiedAt.value = loadDailyVerifiedAt()
+            if (!isSessionWithin24h(lastCredLoginAt.value)) {
+                isOwnerLoggedIn.value = false
+            }
             loginError.value = null
-            otpState.value = OtpState()
             showLoginDialog.value = true
         }
     }
 
     fun closeLoginDialog() {
         loginError.value = null
-        otpState.value = OtpState()
         showLoginDialog.value = false
     }
 
-    fun forceReverifyDailyEmail() {
-        clearDailyVerification()
+    fun forceReenterCredentials() {
+        credentialStore.clearSessionTimestamp()
+        refreshCredentialState()
         isOwnerLoggedIn.value = false
         currentScreen.value = AppScreen.STOREFRONT
         loginError.value = null
-        otpState.value = OtpState()
         showLoginDialog.value = true
     }
 
-    fun generateOwnerOtp(rawEmail: String) {
-        val email = rawEmail.trim().lowercase()
+    fun forgetSavedDeviceCredentials() {
+        credentialStore.clearAll()
+        refreshCredentialState()
+        isOwnerLoggedIn.value = false
+        editingProduct.value = null
+        currentScreen.value = AppScreen.STOREFRONT
         loginError.value = null
-        if (email.isEmpty()) {
-            otpState.value = OtpState(error = "Enter the linked email address first.")
-            return
-        }
-        if (sha256Hex("$OWNER_SALT:$email") != OWNER_EMAIL_HASH) {
-            otpState.value = OtpState(error = "This email is not linked to the owner account.")
-            return
-        }
-        val code = (100000 + secureRandom.nextInt(900000)).toString()
-        val expiresAt = System.currentTimeMillis() + OTP_TTL_MS
-        otpState.value = OtpState(
-            code = code,
-            email = email,
-            expiresAt = expiresAt,
-            statusMessage = "10-minute OTP generated for today's check. No email server is attached to this offline app preview, so use the code below.",
-            error = null,
-        )
+        showLoginDialog.value = false
+        _toastMessage.tryEmit("Saved device credentials removed")
     }
 
-    fun attemptOwnerLogin(
-        rawUsername: String,
-        password: String,
-        rawEmail: String,
-        rawOtp: String,
-    ) {
-        val username = rawUsername.trim().lowercase()
-        val verifiedAlready = isCurrentlyDailyVerified(dailyVerifiedAt.value)
+    fun unlockWithBiometricSuccess() {
+        refreshCredentialState()
+        if (!isSessionWithin24h(lastCredLoginAt.value)) {
+            loginError.value = "24-hour check due. Please re-enter your username and password."
+            return
+        }
+        val saved = credentialStore.getSavedCredentials()
+        if (saved == null) {
+            loginError.value = "No saved credentials found on this device. Please sign in."
+            return
+        }
+        val normalizedUser = saved.username.trim().lowercase()
+        val userOk = sha256Hex("$OWNER_SALT:$normalizedUser") == OWNER_USER_HASH
+        val credOk = sha256Hex("$OWNER_SALT:$normalizedUser:${saved.password}") == OWNER_CRED_HASH
+        if (!userOk || !credOk) {
+            credentialStore.clearAll()
+            refreshCredentialState()
+            loginError.value = "Saved credentials are no longer valid. Please sign in again."
+            return
+        }
+        isOwnerLoggedIn.value = true
+        loginError.value = null
+        showLoginDialog.value = false
+        currentScreen.value = AppScreen.SELLER_DASHBOARD
+        _toastMessage.tryEmit("Unlocked Business Owner Portal")
+    }
 
-        if (!verifiedAlready) {
-            val email = rawEmail.trim().lowercase()
-            val otp = rawOtp.trim()
-            val activeOtp = otpState.value
+    fun setBiometricError(message: String) {
+        loginError.value = message
+    }
 
-            if (sha256Hex("$OWNER_SALT:$email") != OWNER_EMAIL_HASH) {
-                loginError.value = "Daily email check required: enter the linked email address."
-                return
-            }
-            if (activeOtp.code == null || activeOtp.expiresAt == null || activeOtp.email != email) {
-                loginError.value = "Please tap Send OTP first for today's check."
-                return
-            }
-            if (System.currentTimeMillis() > activeOtp.expiresAt) {
-                otpState.value = OtpState(error = "OTP expired after 10 minutes. Generate a new OTP.")
-                loginError.value = "OTP has expired. Request a new OTP."
-                return
-            }
-            if (otp != activeOtp.code) {
-                loginError.value = "Invalid 6-digit OTP."
-                return
-            }
+    fun attemptOwnerLogin(rawUsername: String, password: String) {
+        val exactUsername = rawUsername.trim()
+        val normalizedUser = exactUsername.lowercase()
+        if (exactUsername.isEmpty() || password.isEmpty()) {
+            loginError.value = "Enter both username and password."
+            return
         }
 
-        val userOk = sha256Hex("$OWNER_SALT:$username") == OWNER_USER_HASH
-        val credOk = sha256Hex("$OWNER_SALT:$username:$password") == OWNER_CRED_HASH
+        val userOk = sha256Hex("$OWNER_SALT:$normalizedUser") == OWNER_USER_HASH
+        val credOk = sha256Hex("$OWNER_SALT:$normalizedUser:$password") == OWNER_CRED_HASH
         if (!userOk || !credOk) {
             loginError.value = "Invalid username or password."
             return
         }
 
-        if (!verifiedAlready) {
-            saveDailyVerification()
-        }
+        val now = System.currentTimeMillis()
+        credentialStore.saveCredentials(
+            username = exactUsername,
+            password = password,
+            loginTimestamp = now,
+        )
+        refreshCredentialState()
         isOwnerLoggedIn.value = true
         loginError.value = null
-        otpState.value = OtpState()
         showLoginDialog.value = false
         currentScreen.value = AppScreen.SELLER_DASHBOARD
-        _toastMessage.tryEmit("Signed in to Business Owner Portal")
+        _toastMessage.tryEmit("Signed in & saved on this device (24h session)")
     }
 
     fun navigateToStorefront() {
@@ -892,13 +916,7 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    private data class OtpState(
-        val code: String? = null,
-        val email: String? = null,
-        val expiresAt: Long? = null,
-        val statusMessage: String? = null,
-        val error: String? = null,
-    )
+    // No email/OTP state needed; credentials are encrypted on-device with Android Keystore.
 
     private data class FilterBundle(
         val all: List<ProductEntity>,
@@ -926,9 +944,9 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
     private data class ExtraBundle(
         val cart: Map<Long, Int>,
         val logs: List<UpdateLogEntry>,
-        val otp: OtpState,
         val orders: List<OrderRecord>,
-        val dailyVerifiedAt: Long?,
+        val lastCredLoginAt: Long?,
+        val hasSavedCredentials: Boolean,
     )
 
     companion object {
@@ -939,23 +957,143 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
         private const val KEY_LOGS_JSON = "owner_update_logs_json"
         private const val KEY_ORDERS_JSON = "owner_orders_json"
         private const val KEY_ORDER_SEQ = "owner_order_seq"
-        private const val KEY_DAILY_VERIFIED_AT = "owner_daily_verified_at"
-        private const val KEY_DAILY_EMAIL_HASH = "owner_daily_email_hash"
-        private const val KEY_DAILY_MOBILE_HASH = "owner_daily_mobile_hash"
 
         private const val OWNER_SALT = "parshav_salt_26jan"
         private const val OWNER_USER_HASH =
             "f1cdcf65e83fd0448c5dd81f54f0a95d2abd8f4e6baa632733d159f00a5ff861"
         private const val OWNER_CRED_HASH =
             "9470902718d266241e483ed60e3b3a775b5989aad0243233a44dd07d22cfb9c6"
-        private const val OWNER_EMAIL_HASH =
-            "a82592e2b9693d36311b774c5f7a10579c02dc82bdb200691cf1597f824d4b5e"
-        private const val OWNER_MOBILE_HASH =
-            "2579e098f660590e8df8e1eed4d989a532a6b673ea03621b9ac0620353155d76"
 
-        const val LINKED_MOBILE_MASKED = "+91 ••••••1325"
-        private const val OTP_TTL_MS = 10L * 60L * 1000L
-        private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
+        const val GROUP_WINDOW_MS = 2L * 24L * 60L * 60L * 1000L
         const val DEFAULT_LOCATION = "Chandni Chowk, Delhi"
+
+        private val CUSTOMER_SEPARATOR_REGEX = Regex("\\s*[—\\-–,|]\\s*")
+        private val WHITESPACE_REGEX = Regex("\\s+")
+
+        fun extractCustomerKey(rawNote: String): String {
+            val cleaned = rawNote.trim()
+            if (cleaned.isEmpty()) return ""
+            return cleaned.split(CUSTOMER_SEPARATOR_REGEX)
+                .firstOrNull()
+                .orEmpty()
+                .trim()
+                .replace(WHITESPACE_REGEX, " ")
+                .lowercase()
+        }
+
+        fun extractDisplayCustomerName(rawNote: String): String {
+            val cleaned = rawNote.trim()
+            if (cleaned.isEmpty()) return ""
+            return cleaned.split(CUSTOMER_SEPARATOR_REGEX)
+                .firstOrNull()
+                .orEmpty()
+                .trim()
+                .replace(WHITESPACE_REGEX, " ")
+        }
+
+        fun groupActiveOrders(activeList: List<OrderRecord>): List<GroupedOrderUi> {
+            val sorted = activeList.sortedBy { it.createdAt }
+            class MutableGroup(
+                val customerKey: String,
+                val customerName: String,
+                val orders: MutableList<OrderRecord>,
+                val orderIds: MutableList<Long>,
+                val orderNumbers: MutableList<Int>,
+                val sources: MutableList<String>,
+                val notes: MutableList<String>,
+                val itemsMap: LinkedHashMap<String, OrderItemRecord>,
+                var estimatedTotal: Double,
+                val firstAt: Long,
+                var latestAt: Long,
+                var allViewed: Boolean,
+                var latestViewedAt: Long?,
+            )
+
+            val groups = mutableListOf<MutableGroup>()
+            for (ord in sorted) {
+                val key = extractCustomerKey(ord.customerNote)
+                val ts = ord.createdAt
+                val target = if (key.isNotEmpty()) {
+                    groups.firstOrNull { g ->
+                        g.customerKey == key && kotlin.math.abs(ts - g.latestAt) <= GROUP_WINDOW_MS
+                    }
+                } else {
+                    null
+                }
+                if (target != null) {
+                    target.orders += ord
+                    target.orderIds += ord.id
+                    target.orderNumbers += ord.orderNumber
+                    target.latestAt = maxOf(target.latestAt, ts)
+                    if (ord.source !in target.sources) target.sources += ord.source
+                    if (ord.customerNote.isNotBlank() && ord.customerNote !in target.notes) {
+                        target.notes += ord.customerNote
+                    }
+                    target.estimatedTotal += ord.estimatedTotal
+                    if (ord.viewedAt == null) target.allViewed = false
+                    if (ord.viewedAt != null && (target.latestViewedAt == null || ord.viewedAt > target.latestViewedAt!!)) {
+                        target.latestViewedAt = ord.viewedAt
+                    }
+                    ord.items.forEach { it ->
+                        val itemKey = if (it.productId != 0L) it.productId.toString() else it.name
+                        val existing = target.itemsMap[itemKey]
+                        if (existing != null) {
+                            target.itemsMap[itemKey] = existing.copy(
+                                quantity = existing.quantity + it.quantity,
+                                subtotal = existing.subtotal + it.subtotal,
+                            )
+                        } else {
+                            target.itemsMap[itemKey] = it
+                        }
+                    }
+                } else {
+                    val map = LinkedHashMap<String, OrderItemRecord>()
+                    ord.items.forEach { it ->
+                        val itemKey = if (it.productId != 0L) it.productId.toString() else it.name
+                        val existing = map[itemKey]
+                        if (existing != null) {
+                            map[itemKey] = existing.copy(
+                                quantity = existing.quantity + it.quantity,
+                                subtotal = existing.subtotal + it.subtotal,
+                            )
+                        } else {
+                            map[itemKey] = it
+                        }
+                    }
+                    groups += MutableGroup(
+                        customerKey = key,
+                        customerName = extractDisplayCustomerName(ord.customerNote),
+                        orders = mutableListOf(ord),
+                        orderIds = mutableListOf(ord.id),
+                        orderNumbers = mutableListOf(ord.orderNumber),
+                        sources = mutableListOf(ord.source),
+                        notes = if (ord.customerNote.isNotBlank()) mutableListOf(ord.customerNote) else mutableListOf(),
+                        itemsMap = map,
+                        estimatedTotal = ord.estimatedTotal,
+                        firstAt = ts,
+                        latestAt = ts,
+                        allViewed = ord.viewedAt != null,
+                        latestViewedAt = ord.viewedAt,
+                    )
+                }
+            }
+            return groups.map { g ->
+                GroupedOrderUi(
+                    customerKey = g.customerKey,
+                    customerName = g.customerName,
+                    orders = g.orders,
+                    orderIds = g.orderIds,
+                    orderNumbers = g.orderNumbers,
+                    sources = g.sources,
+                    notes = g.notes,
+                    items = g.itemsMap.values.toList(),
+                    estimatedTotal = g.estimatedTotal,
+                    firstAt = g.firstAt,
+                    latestAt = g.latestAt,
+                    allViewed = g.allViewed,
+                    latestViewedAt = g.latestViewedAt,
+                )
+            }
+        }
     }
 }

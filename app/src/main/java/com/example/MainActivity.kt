@@ -1,11 +1,11 @@
 package com.example
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -70,6 +70,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.ProductCategories
+import com.example.security.BiometricHelper
 import com.example.ui.AppScreen
 import com.example.ui.MarketplaceViewModel
 import com.example.ui.components.ContactOwnerDialog
@@ -96,7 +97,7 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val viewModel: MarketplaceViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,18 +111,28 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             ParshavSalesTheme {
-                ParshavSalesApp(viewModel = viewModel)
+                ParshavSalesApp(
+                    viewModel = viewModel,
+                    activity = this,
+                )
             }
         }
     }
 }
 
 @Composable
-fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
+fun ParshavSalesApp(
+    viewModel: MarketplaceViewModel,
+    activity: FragmentActivity? = null,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val canUseBiometric = remember(context, state.showLoginDialog) {
+        activity != null && BiometricHelper.canAuthenticate(context)
+    }
     var showContactDialog by remember { mutableStateOf(false) }
     var showCartSheet by remember { mutableStateOf(false) }
 
@@ -236,16 +247,17 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                                 shopLocation = state.shopLocation,
                                 sellerCategories = state.sellerCategories,
                                 editingProduct = state.editingProduct,
-                                activeOrders = state.activeOrders,
+                                activeOrderGroups = state.activeOrderGroups,
                                 completedOrders = state.completedOrders,
-                                isDailyEmailVerified = state.isDailyEmailVerified,
-                                dailyVerifyExpiresAt = state.dailyVerifyExpiresAt,
-                                linkedMobileMasked = state.linkedMobileMasked,
-                                onReverifyDailyEmail = viewModel::forceReverifyDailyEmail,
-                                onMarkOrderViewed = viewModel::markOrderViewed,
-                                onCompleteOrder = viewModel::completeOrder,
+                                isSessionValid24h = state.isSessionValid24h,
+                                sessionExpiresAt = state.sessionExpiresAt,
+                                hasSavedCredentials = state.hasSavedCredentials,
+                                onReenterCredentials = viewModel::forceReenterCredentials,
+                                onForgetDevice = viewModel::forgetSavedDeviceCredentials,
+                                onMarkGroupViewed = viewModel::markOrdersViewed,
+                                onCompleteGroup = viewModel::completeOrders,
                                 onRestoreOrder = viewModel::restoreOrder,
-                                onDeleteOrder = viewModel::deleteOrder,
+                                onDeleteOrders = viewModel::deleteOrders,
                                 updateLogs = state.updateLogs,
                                 lastUpdatedAt = state.lastUpdatedAt,
                                 onClearUpdateLogs = viewModel::clearUpdateLogs,
@@ -295,17 +307,24 @@ fun ParshavSalesApp(viewModel: MarketplaceViewModel) {
                 )
             }
 
-            // Business Owner Login Modal (Daily Email OTP + Username & Password)
+            // Business Owner Login Modal (Username & Password + 24h Fingerprint/Screen Lock Unlock)
             if (state.showLoginDialog) {
                 OwnerLoginDialog(
                     errorMessage = state.loginError,
-                    isDailyEmailVerified = state.isDailyEmailVerified,
-                    dailyVerifyExpiresAt = state.dailyVerifyExpiresAt,
-                    otpExpiresAt = state.otpExpiresAt,
-                    generatedOtpPreview = state.generatedOtpPreview,
-                    otpStatusMessage = state.otpStatusMessage,
-                    otpError = state.otpError,
-                    onSendOtp = viewModel::generateOwnerOtp,
+                    isSessionValid24h = state.isSessionValid24h,
+                    sessionExpiresAt = state.sessionExpiresAt,
+                    hasSavedCredentials = state.hasSavedCredentials,
+                    savedUsername = state.savedUsername,
+                    canUseBiometricUnlock = canUseBiometric,
+                    onBiometricUnlockClick = {
+                        if (activity != null) {
+                            BiometricHelper.promptUnlock(
+                                activity = activity,
+                                onSuccess = viewModel::unlockWithBiometricSuccess,
+                                onError = viewModel::setBiometricError,
+                            )
+                        }
+                    },
                     onDismiss = viewModel::closeLoginDialog,
                     onLogin = viewModel::attemptOwnerLogin,
                 )

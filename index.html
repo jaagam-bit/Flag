@@ -3,7 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Parshav Sales — 26 January Republic Day Showcase</title>
+  <title>Parshav Sales — Republic Day Collection | 26 January Special</title>
+  <meta name="description" content="Explore premium Indian flags, Khadi desk flags, tricolor office &amp; home decor, badges, balloons &amp; festive combo packs. Order directly on WhatsApp." />
+  <meta name="theme-color" content="#07104A" />
+  <link rel="canonical" href="https://jaagam-bit.github.io/Flag/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2307104A' stroke='%23E5B84B' stroke-width='3'/%3E%3Crect x='14' y='13' width='36' height='5' rx='2.5' fill='%23FF9933'/%3E%3Crect x='14' y='46' width='36' height='5' rx='2.5' fill='%23138808'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='system-ui,sans-serif' font-size='24' font-weight='800' fill='%23FFFFFF'%3EPS%3C/text%3E%3C/svg%3E" />
+
+  <!-- Rich WhatsApp / Social Link Preview (Open Graph + Twitter Card) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Parshav Sales" />
+  <meta property="og:title" content="Parshav Sales — Republic Day Collection (26 January Special)" />
+  <meta property="og:description" content="Shop premium tricolor flags, Khadi desk flags, decor, badges &amp; combo packs. Browse catalog &amp; send your order directly on WhatsApp." />
+  <meta property="og:url" content="https://jaagam-bit.github.io/Flag/" />
+  <meta property="og:image" content="https://jaagam-bit.github.io/Flag/og-banner.jpg" />
+  <meta property="og:image:secure_url" content="https://jaagam-bit.github.io/Flag/og-banner.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Parshav Sales — Republic Day Collection 26 January Special" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Parshav Sales — Republic Day Collection" />
+  <meta name="twitter:description" content="Premium tricolor flags, decor, badges &amp; combo packs. Order directly on WhatsApp." />
+  <meta name="twitter:image" content="https://jaagam-bit.github.io/Flag/og-banner.jpg" />
   <style>
     :root {
       --saffron: #FF9933;
@@ -1466,8 +1487,8 @@
     <div class="cart-items" id="cartItemsList"></div>
     <div class="cart-footer">
       <div class="field">
-        <label for="cartCustomerName">Your Name / Note (optional)</label>
-        <input type="text" id="cartCustomerName" placeholder="e.g. Amit — need by 25 Jan" />
+        <label for="cartCustomerName">Your Name (same-name orders within 2 days group together)</label>
+        <input type="text" id="cartCustomerName" placeholder="e.g. Rahul — need by 25 Jan" />
       </div>
       <div class="cart-total-row">
         <div>
@@ -1484,30 +1505,20 @@
     </div>
   </aside>
 
-  <!-- ============ OWNER LOGIN MODAL (Daily Email OTP + Username & Password) ============ -->
+  <!-- ============ OWNER LOGIN MODAL (Username & Password + 24h Device Lock) ============ -->
   <div class="modal-backdrop hidden" id="loginModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
       <div class="modal-head">
         <h3 id="loginModalTitle">Business Owner Login</h3>
         <button type="button" class="search-clear" id="closeLoginModalBtn" aria-label="Close">&times;</button>
       </div>
-      <div id="dailyVerifyBanner" class="verify-banner warn"></div>
+      <div id="sessionStatusBanner" class="verify-banner warn"></div>
+      <button type="button" class="btn btn-green hidden" id="biometricUnlockBtn" style="width:100%;height:44px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.05-4.34 0-2.97 2.54-5.39 5.66-5.39s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39s-4.66 1.97-4.66 4.39c0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12z"/></svg>
+        Unlock with Fingerprint / Screen Lock
+      </button>
       <div id="loginError" class="form-error hidden"></div>
-      <div id="otpStatusBox" class="otp-notice hidden"></div>
       <form id="loginForm" novalidate>
-        <div id="dailyEmailOtpSection">
-          <div class="field" style="margin-bottom:10px;">
-            <label for="loginEmail">Linked Email ID (Once-a-Day Check)</label>
-            <div class="otp-row">
-              <input type="email" id="loginEmail" autocomplete="email" placeholder="Enter linked email" style="flex:1;" />
-              <button type="button" class="btn btn-outline" id="generateOtpBtn" style="height:40px;white-space:nowrap;">Send OTP</button>
-            </div>
-          </div>
-          <div class="field" style="margin-bottom:10px;">
-            <label for="loginOtp">6-Digit OTP <span id="otpTimerText" style="font-weight:600;color:var(--muted);"></span></label>
-            <input type="text" id="loginOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Valid for 10 minutes" />
-          </div>
-        </div>
         <div class="field" style="margin-bottom:10px;">
           <label for="loginUser">Username</label>
           <input type="text" id="loginUser" autocomplete="username" required />
@@ -1606,11 +1617,8 @@
 
     const OWNER_USER_HASH = "f1cdcf65e83fd0448c5dd81f54f0a95d2abd8f4e6baa632733d159f00a5ff861";
     const OWNER_CRED_HASH = "9470902718d266241e483ed60e3b3a775b5989aad0243233a44dd07d22cfb9c6";
-    const OWNER_EMAIL_HASH = "a82592e2b9693d36311b774c5f7a10579c02dc82bdb200691cf1597f824d4b5e";
-    const OWNER_MOBILE_HASH = "2579e098f660590e8df8e1eed4d989a532a6b673ea03621b9ac0620353155d76";
-    const OWNER_LINKED_MOBILE = "9412611325";
-    const OTP_TTL_MS = 10 * 60 * 1000;
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    const GROUP_WINDOW_MS = 2 * 24 * 60 * 60 * 1000; // Group repeat same-name orders within 48 hours
     const WHATSAPP_ORDER_NUMBER = "919412611325";
 
     const STORAGE_KEY_PRODUCTS = "parshav_sales_products_v1";
@@ -1620,7 +1628,9 @@
     const STORAGE_KEY_UPDATES = "parshav_sales_updates_v1";
     const STORAGE_KEY_ORDERS = "parshav_sales_orders_v1";
     const STORAGE_KEY_ORDER_SEQ = "parshav_sales_order_seq_v1";
-    const STORAGE_KEY_DAILY_VERIFY = "parshav_sales_daily_verify_v1";
+    const STORAGE_KEY_SAVED_CRED = "parshav_sales_saved_cred_v1";
+    const STORAGE_KEY_SESSION_AT = "parshav_sales_session_at_v1";
+    const STORAGE_KEY_PASSKEY_ID = "parshav_sales_passkey_id_v1";
     const DEFAULT_LOCATION = "Chandni Chowk, Delhi";
 
     const DEFAULT_SELLER_CATEGORIES = [
@@ -1750,8 +1760,7 @@
     let editingId = null;
     let uploadedBase64 = "";
     let activeDetailProductId = null;
-    let activeOtp = null; // { codeHash, expiresAt }
-    let otpCountdownTimer = null;
+    let platformAuthAvailable = false;
 
     const syncChannel = ("BroadcastChannel" in window)
       ? new BroadcastChannel("parshav_sales_live")
@@ -1842,12 +1851,12 @@
       return [];
     }
 
-    function loadDailyVerify() {
+    function loadSavedCredentials() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY_DAILY_VERIFY);
+        const raw = localStorage.getItem(STORAGE_KEY_SAVED_CRED);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object" && typeof parsed.verifiedAt === "number") {
+          if (parsed && typeof parsed.username === "string" && typeof parsed.password === "string") {
             return parsed;
           }
         }
@@ -1855,42 +1864,141 @@
       return null;
     }
 
+    function loadSessionAt() {
+      try {
+        const val = Number(localStorage.getItem(STORAGE_KEY_SESSION_AT) || "0");
+        return val > 0 ? val : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
     let sellerCategories = loadCategories();
     let cartMap = loadCart(); // { [productId]: qty }
     let updateLogs = loadUpdateLogs();
     let orders = loadOrders();
     let orderTab = "active"; // "active" | "completed"
-    let dailyVerify = loadDailyVerify();
+    let savedCreds = loadSavedCredentials();
+    let sessionLoginAt = loadSessionAt();
 
-    function isDailyEmailVerified() {
+    function isSessionValid24h() {
       return !!(
-        dailyVerify &&
-        dailyVerify.emailHash === OWNER_EMAIL_HASH &&
-        dailyVerify.mobileHash === OWNER_MOBILE_HASH &&
-        (Date.now() - dailyVerify.verifiedAt) < ONE_DAY_MS
+        savedCreds &&
+        sessionLoginAt > 0 &&
+        (Date.now() - sessionLoginAt) < ONE_DAY_MS
       );
     }
 
-    function saveDailyVerification() {
-      dailyVerify = {
-        verifiedAt: Date.now(),
-        emailHash: OWNER_EMAIL_HASH,
-        mobileHash: OWNER_MOBILE_HASH
-      };
-      safeSetStorage(STORAGE_KEY_DAILY_VERIFY, JSON.stringify(dailyVerify));
+    function saveDeviceCredentials(exactUsername, exactPassword) {
+      savedCreds = { username: exactUsername, password: exactPassword };
+      sessionLoginAt = Date.now();
+      safeSetStorage(STORAGE_KEY_SAVED_CRED, JSON.stringify(savedCreds));
+      safeSetStorage(STORAGE_KEY_SESSION_AT, String(sessionLoginAt));
     }
 
-    function clearDailyVerification() {
-      dailyVerify = null;
-      try { localStorage.removeItem(STORAGE_KEY_DAILY_VERIFY); } catch (e) {}
+    function clearSessionTimestamp() {
+      sessionLoginAt = 0;
+      try { localStorage.removeItem(STORAGE_KEY_SESSION_AT); } catch (e) {}
     }
 
-    function getRemainingDailyCheckLabel() {
-      if (!isDailyEmailVerified()) return "";
-      const leftMs = Math.max(0, ONE_DAY_MS - (Date.now() - dailyVerify.verifiedAt));
+    function forgetDeviceCredentials() {
+      savedCreds = null;
+      sessionLoginAt = 0;
+      try {
+        localStorage.removeItem(STORAGE_KEY_SAVED_CRED);
+        localStorage.removeItem(STORAGE_KEY_SESSION_AT);
+        localStorage.removeItem(STORAGE_KEY_PASSKEY_ID);
+      } catch (e) {}
+    }
+
+    function getRemainingSessionLabel() {
+      if (!isSessionValid24h()) return "";
+      const leftMs = Math.max(0, ONE_DAY_MS - (Date.now() - sessionLoginAt));
       const hrs = Math.floor(leftMs / 3600000);
       const mins = Math.floor((leftMs % 3600000) / 60000);
       return `${hrs}h ${mins}m remaining`;
+    }
+
+    function bufToB64Url(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function b64UrlToBuf(str) {
+      const b64 = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 ? "=".repeat(4 - (b64.length % 4)) : "";
+      const bin = atob(b64 + pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    async function checkPlatformAuthenticator() {
+      try {
+        if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+          platformAuthAvailable = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        }
+      } catch (e) {
+        platformAuthAvailable = false;
+      }
+    }
+    checkPlatformAuthenticator();
+
+    function getSavedPasskeyId() {
+      try { return localStorage.getItem(STORAGE_KEY_PASSKEY_ID) || ""; } catch (e) { return ""; }
+    }
+
+    async function ensureLocalPasskeyRegistered(username) {
+      if (!platformAuthAvailable || !navigator.credentials || !navigator.credentials.create) return;
+      if (getSavedPasskeyId()) return;
+      try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const userId = new Uint8Array(16);
+        crypto.getRandomValues(userId);
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: "Parshav Sales" },
+            user: {
+              id: userId,
+              name: username,
+              displayName: username
+            },
+            pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+            authenticatorSelection: {
+              authenticatorAttachment: "platform",
+              userVerification: "required"
+            },
+            timeout: 60000
+          }
+        });
+        if (cred && cred.rawId) {
+          safeSetStorage(STORAGE_KEY_PASSKEY_ID, bufToB64Url(cred.rawId));
+        }
+      } catch (e) {
+        // User skipped or browser blocked passkey creation; username/password still works.
+      }
+    }
+
+    async function promptPasskeyUnlock() {
+      const credId = getSavedPasskeyId();
+      if (!credId || !navigator.credentials || !navigator.credentials.get) {
+        throw new Error("Fingerprint / screen lock is not set up on this browser yet.");
+      }
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ id: b64UrlToBuf(credId), type: "public-key", transports: ["internal"] }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+      if (!assertion) throw new Error("Unlock cancelled.");
     }
 
     function nextOrderNumber() {
@@ -1909,8 +2017,21 @@
 
     function syncOrderToCloud(order) {
       if (!cloudDb || !order || !order.id) return;
+      const cleanOrder = {
+        id: String(order.id),
+        orderNumber: Number(order.orderNumber) || 1,
+        source: order.source === "WhatsApp" ? "WhatsApp" : "Website",
+        status: order.status === "completed" ? "completed" : "active",
+        customerNote: String(order.customerNote || ""),
+        storeLocation: String(order.storeLocation || shopLocation),
+        items: Array.isArray(order.items) ? order.items : [],
+        estimatedTotal: Number(order.estimatedTotal) || 0,
+        createdAt: Number(order.createdAt) || Date.now(),
+        viewedAt: order.viewedAt ? Number(order.viewedAt) : null,
+        completedAt: order.completedAt ? Number(order.completedAt) : null
+      };
       try {
-        cloudDb.collection("orders").doc(String(order.id)).set(order).catch(() => {});
+        cloudDb.collection("orders").doc(cleanOrder.id).set(cleanOrder).catch(() => {});
       } catch (e) {}
     }
 
@@ -1953,33 +2074,152 @@
         viewedAt: null,
         completedAt: null
       };
+      const custKey = extractCustomerKey(customerNote);
+      const matchingActive = custKey
+        ? orders.filter(o =>
+            o &&
+            o.status !== "completed" &&
+            extractCustomerKey(o.customerNote) === custKey &&
+            Math.abs(order.createdAt - (Number(o.createdAt) || 0)) <= GROUP_WINDOW_MS
+          )
+        : [];
       orders = [...orders, order];
       saveOrdersLocal();
       syncOrderToCloud(order);
       renderOrdersQueue();
-      return order;
+      return { order, groupedWithCount: matchingActive.length };
     }
 
-    function markOrderViewed(orderId) {
-      const target = orders.find(o => o && o.id === orderId);
-      if (!target || target.viewedAt) return;
-      target.viewedAt = Date.now();
-      saveOrdersLocal();
-      syncOrderToCloud(target);
-      renderOrdersQueue();
+    function extractCustomerKey(rawNote) {
+      const cleaned = String(rawNote || "").trim();
+      if (!cleaned) return "";
+      // Take base customer name before separators like "—", "-", ",", "|"
+      const base = cleaned.split(/\s*[—\-–,|]\s*/)[0].trim().replace(/\s+/g, " ").toLowerCase();
+      return base;
     }
 
-    function completeOrder(orderId) {
-      const target = orders.find(o => o && o.id === orderId);
-      if (!target) return;
-      if (!target.viewedAt) target.viewedAt = Date.now();
-      target.status = "completed";
-      target.completedAt = Date.now();
-      saveOrdersLocal();
-      syncOrderToCloud(target);
-      recordUpdate("Order Completed", `Order #${target.orderNumber} dispatched`);
-      renderOrdersQueue();
-      showToast(`Order #${target.orderNumber} marked completed & removed from active list`);
+    function extractDisplayCustomerName(rawNote) {
+      const cleaned = String(rawNote || "").trim();
+      if (!cleaned) return "";
+      return cleaned.split(/\s*[—\-–,|]\s*/)[0].trim().replace(/\s+/g, " ");
+    }
+
+    function groupActiveOrders(activeList) {
+      const sorted = [...activeList].sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+      const groups = [];
+      for (const ord of sorted) {
+        const key = extractCustomerKey(ord.customerNote);
+        const ts = Number(ord.createdAt) || 0;
+        let targetGroup = null;
+        if (key) {
+          targetGroup = groups.find(g =>
+            g.customerKey === key &&
+            Math.abs(ts - g.latestAt) <= GROUP_WINDOW_MS
+          ) || null;
+        }
+        if (targetGroup) {
+          targetGroup.orders.push(ord);
+          targetGroup.orderIds.push(ord.id);
+          targetGroup.orderNumbers.push(Number(ord.orderNumber) || 0);
+          targetGroup.latestAt = Math.max(targetGroup.latestAt, ts);
+          if (!targetGroup.sources.includes(ord.source || "Website")) {
+            targetGroup.sources.push(ord.source || "Website");
+          }
+          if (ord.customerNote && !targetGroup.notes.includes(ord.customerNote)) {
+            targetGroup.notes.push(ord.customerNote);
+          }
+          targetGroup.estimatedTotal += Number(ord.estimatedTotal) || 0;
+          if (!ord.viewedAt) targetGroup.allViewed = false;
+          if (ord.viewedAt && (!targetGroup.latestViewedAt || ord.viewedAt > targetGroup.latestViewedAt)) {
+            targetGroup.latestViewedAt = ord.viewedAt;
+          }
+          // Merge identical products by summing qty & subtotal
+          (Array.isArray(ord.items) ? ord.items : []).forEach(it => {
+            const k = String(it.productId || it.name || "");
+            const existing = targetGroup.itemsMap[k];
+            if (existing) {
+              existing.qty += Number(it.qty) || 1;
+              existing.subtotal += Number(it.subtotal) || 0;
+            } else {
+              targetGroup.itemsMap[k] = { ...it, qty: Number(it.qty) || 1, subtotal: Number(it.subtotal) || 0 };
+            }
+          });
+        } else {
+          const itemsMap = {};
+          (Array.isArray(ord.items) ? ord.items : []).forEach(it => {
+            const k = String(it.productId || it.name || "");
+            const existing = itemsMap[k];
+            if (existing) {
+              existing.qty += Number(it.qty) || 1;
+              existing.subtotal += Number(it.subtotal) || 0;
+            } else {
+              itemsMap[k] = { ...it, qty: Number(it.qty) || 1, subtotal: Number(it.subtotal) || 0 };
+            }
+          });
+          groups.push({
+            customerKey: key,
+            customerName: extractDisplayCustomerName(ord.customerNote),
+            orders: [ord],
+            orderIds: [ord.id],
+            orderNumbers: [Number(ord.orderNumber) || 0],
+            sources: [ord.source || "Website"],
+            notes: ord.customerNote ? [ord.customerNote] : [],
+            itemsMap,
+            estimatedTotal: Number(ord.estimatedTotal) || 0,
+            firstAt: ts,
+            latestAt: ts,
+            allViewed: !!ord.viewedAt,
+            latestViewedAt: ord.viewedAt || null
+          });
+        }
+      }
+      return groups;
+    }
+
+    // Email/OTP delivery removed; owner signs in strictly with username, password, and optional 24h device lock.
+
+    function splitOrderIds(idListStr) {
+      return String(idListStr || "").split(",").map(s => s.trim()).filter(Boolean);
+    }
+
+    function markOrdersViewed(idListStr) {
+      const ids = splitOrderIds(idListStr);
+      let changed = false;
+      const now = Date.now();
+      ids.forEach(orderId => {
+        const target = orders.find(o => o && o.id === orderId);
+        if (target && !target.viewedAt) {
+          target.viewedAt = now;
+          syncOrderToCloud(target);
+          changed = true;
+        }
+      });
+      if (changed) {
+        saveOrdersLocal();
+        renderOrdersQueue();
+      }
+    }
+
+    function completeOrders(idListStr) {
+      const ids = splitOrderIds(idListStr);
+      const now = Date.now();
+      const nums = [];
+      ids.forEach(orderId => {
+        const target = orders.find(o => o && o.id === orderId);
+        if (target) {
+          if (!target.viewedAt) target.viewedAt = now;
+          target.status = "completed";
+          target.completedAt = now;
+          syncOrderToCloud(target);
+          nums.push("#" + target.orderNumber);
+        }
+      });
+      if (nums.length > 0) {
+        saveOrdersLocal();
+        recordUpdate("Order Completed", `Order ${nums.join(", ")} dispatched`);
+        renderOrdersQueue();
+        showToast(`Order ${nums.join(", ")} completed & removed from active list`);
+      }
     }
 
     function restoreOrder(orderId) {
@@ -1993,15 +2233,19 @@
       showToast(`Order #${target.orderNumber} moved back to Active`);
     }
 
-    function deleteOrder(orderId) {
-      const target = orders.find(o => o && o.id === orderId);
-      orders = orders.filter(o => o && o.id !== orderId);
+    function deleteOrders(idListStr) {
+      const ids = splitOrderIds(idListStr);
+      const idSet = new Set(ids);
+      const removedNums = orders.filter(o => o && idSet.has(o.id)).map(o => "#" + o.orderNumber);
+      orders = orders.filter(o => o && !idSet.has(o.id));
       saveOrdersLocal();
       if (cloudDb) {
-        try { cloudDb.collection("orders").doc(String(orderId)).delete().catch(() => {}); } catch (e) {}
+        ids.forEach(id => {
+          try { cloudDb.collection("orders").doc(String(id)).delete().catch(() => {}); } catch (e) {}
+        });
       }
       renderOrdersQueue();
-      if (target) showToast(`Removed Order #${target.orderNumber}`);
+      if (removedNums.length > 0) showToast(`Removed Order ${removedNums.join(", ")}`);
     }
 
     function safeSetStorage(key, value) {
@@ -2176,7 +2420,8 @@
       sellerCategories = loadCategories();
       updateLogs = loadUpdateLogs();
       orders = loadOrders();
-      dailyVerify = loadDailyVerify();
+      savedCreds = loadSavedCredentials();
+      sessionLoginAt = loadSessionAt();
       renderAll();
     }
 
@@ -2215,7 +2460,7 @@
       };
     }
     window.addEventListener("storage", (e) => {
-      if (!e.key || e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES || e.key === STORAGE_KEY_UPDATES || e.key === STORAGE_KEY_CART || e.key === STORAGE_KEY_ORDERS || e.key === STORAGE_KEY_DAILY_VERIFY) {
+      if (!e.key || e.key === STORAGE_KEY_PRODUCTS || e.key === STORAGE_KEY_LOCATION || e.key === STORAGE_KEY_CATEGORIES || e.key === STORAGE_KEY_UPDATES || e.key === STORAGE_KEY_CART || e.key === STORAGE_KEY_ORDERS || e.key === STORAGE_KEY_SAVED_CRED || e.key === STORAGE_KEY_SESSION_AT) {
         if (e.key === STORAGE_KEY_CART || !e.key) {
           cartMap = loadCart();
           renderCartUI();
@@ -2583,24 +2828,38 @@
     function renderOwnerVerifyStatusBar() {
       const bar = document.getElementById("ownerVerifyStatusBar");
       if (!bar) return;
-      const verified = isDailyEmailVerified();
-      const maskedMobile = "+91 ••••••" + OWNER_LINKED_MOBILE.slice(-4);
-      bar.className = "verify-banner " + (verified ? "ok" : "warn");
-      if (verified) {
-        bar.innerHTML = `<div><strong>Daily email verification active</strong> (${escapeHtml(getRemainingDailyCheckLabel())}) &bull; Linked mobile: <strong>${escapeHtml(maskedMobile)}</strong></div>
-          <button type="button" class="btn btn-outline" id="reverifyDailyBtn" style="height:34px;font-size:0.78rem;">Re-verify Email</button>`;
-      } else {
-        bar.innerHTML = `<div><strong>Daily email check due</strong> &bull; Linked mobile: <strong>${escapeHtml(maskedMobile)}</strong></div>
-          <button type="button" class="btn btn-outline" id="reverifyDailyBtn" style="height:34px;font-size:0.78rem;">Verify Now</button>`;
-      }
-      const btn = document.getElementById("reverifyDailyBtn");
-      if (btn) {
-        btn.addEventListener("click", () => {
-          clearDailyVerification();
+      const valid24h = isSessionValid24h();
+      bar.className = "verify-banner " + (valid24h ? "ok" : "warn");
+      const bioLabel = (platformAuthAvailable && getSavedPasskeyId())
+        ? "Fingerprint / screen lock ready"
+        : (platformAuthAvailable ? "Enable device lock on next sign-in" : "Password unlock");
+      bar.innerHTML = valid24h
+        ? `<div><strong>24-hour login active</strong> (${escapeHtml(getRemainingSessionLabel())}) &bull; Credentials saved on this device &bull; <span>${escapeHtml(bioLabel)}</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" id="forgetDeviceBtn" style="height:34px;font-size:0.78rem;color:var(--danger);">Forget Device</button>
+            <button type="button" class="btn btn-outline" id="reenterLoginBtn" style="height:34px;font-size:0.78rem;">Re-enter Login</button>
+          </div>`
+        : `<div><strong>24-hour login expired</strong> &bull; Re-enter your username and password</div>
+          <button type="button" class="btn btn-outline" id="reenterLoginBtn" style="height:34px;font-size:0.78rem;">Sign In</button>`;
+
+      const reenterBtn = document.getElementById("reenterLoginBtn");
+      if (reenterBtn) {
+        reenterBtn.addEventListener("click", () => {
+          clearSessionTimestamp();
           isOwnerLoggedIn = false;
           isOwnerView = false;
           renderAll();
           openLoginModal();
+        });
+      }
+      const forgetBtn = document.getElementById("forgetDeviceBtn");
+      if (forgetBtn) {
+        forgetBtn.addEventListener("click", () => {
+          forgetDeviceCredentials();
+          isOwnerLoggedIn = false;
+          isOwnerView = false;
+          renderAll();
+          showToast("Saved device credentials removed");
         });
       }
     }
@@ -2613,31 +2872,75 @@
       const tabComp = document.getElementById("tabCompletedOrdersBtn");
       if (!listEl) return;
 
-      const activeList = orders
-        .filter(o => o && o.status !== "completed")
-        .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0)); // FIFO: oldest on top
+      const activeRaw = orders.filter(o => o && o.status !== "completed");
+      const activeGroups = groupActiveOrders(activeRaw); // FIFO + same-name within 48h grouped!
       const completedList = orders
         .filter(o => o && o.status === "completed")
         .sort((a, b) => (Number(b.completedAt || b.createdAt) || 0) - (Number(a.completedAt || a.createdAt) || 0));
 
-      if (activeCountEl) activeCountEl.textContent = String(activeList.length);
+      if (activeCountEl) activeCountEl.textContent = String(activeGroups.length);
       if (compCountEl) compCountEl.textContent = String(completedList.length);
       if (tabActive) tabActive.classList.toggle("active", orderTab === "active");
       if (tabComp) tabComp.classList.toggle("active", orderTab === "completed");
 
-      const shown = orderTab === "active" ? activeList : completedList;
-      if (shown.length === 0) {
-        listEl.innerHTML = `<div style="font-size:0.84rem;color:var(--muted);padding:10px 0;">${
-          orderTab === "active"
-            ? "No active orders right now. Orders placed from the cart (via WhatsApp or Website) will appear here with the first order on top."
-            : "No completed orders yet."
-        }</div>`;
+      if (orderTab === "active") {
+        if (activeGroups.length === 0) {
+          listEl.innerHTML = `<div style="font-size:0.84rem;color:var(--muted);padding:10px 0;">No active orders right now. Orders placed from the cart (via WhatsApp or Website) appear here with the first order on top. Repeat orders under the same name within 2 days are automatically grouped together.</div>`;
+          return;
+        }
+        listEl.innerHTML = activeGroups.map((grp, idx) => {
+          const isUnviewed = !grp.allViewed;
+          const idsAttr = grp.orderIds.join(",");
+          const numLabel = grp.orderNumbers.map(n => "#" + n).join(", ");
+          const itemsList = Object.values(grp.itemsMap);
+          const itemsHtml = itemsList.map(it => `
+            <div class="order-item">
+              <img src="${escapeHtml(safeImageUrl(it.image, String(it.category || "ITEM").toUpperCase()))}" alt="${escapeHtml(String(it.name || "Item"))}" />
+              <div class="order-item-info">
+                <div class="order-item-name">${escapeHtml(String(it.name || "Item"))}</div>
+                <div class="order-item-sub">Qty: <strong>${Number(it.qty) || 1}</strong> &times; ${formatINR(it.unitPrice)} = <strong>${formatINR(it.subtotal)}</strong></div>
+              </div>
+            </div>`).join("");
+          const srcBadges = grp.sources.map(src =>
+            `<span class="order-badge ${src === "WhatsApp" ? "wa" : "app"}">${escapeHtml(String(src))}</span>`
+          ).join("");
+          return `
+            <div class="order-card ${isUnviewed ? "unviewed" : ""}" data-order-ids="${escapeHtml(idsAttr)}">
+              <div class="order-head">
+                <div class="order-num">${escapeHtml(numLabel)}${grp.customerName ? ` &bull; ${escapeHtml(grp.customerName)}` : ""} <span style="font-size:0.74rem;color:var(--muted);font-weight:600;">(Queue #${idx + 1})</span></div>
+                <div class="order-badges">
+                  ${grp.orders.length > 1 ? `<span class="order-badge new">${grp.orders.length} orders combined</span>` : ""}
+                  ${srcBadges}
+                  ${isUnviewed ? `<span class="order-badge new">New / Unviewed</span>` : `<span class="order-badge viewed">Viewed</span>`}
+                </div>
+              </div>
+              <div class="order-items">${itemsHtml}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:0.94rem;color:var(--navy);margin-top:4px;">
+                <span>Estimated Total</span>
+                <span>${formatINR(grp.estimatedTotal)}</span>
+              </div>
+              <div class="order-meta">
+                ${grp.notes.length > 0 ? `<div><strong>Customer / Notes:</strong> ${escapeHtml(grp.notes.join(" | "))}</div>` : ""}
+                <div><strong>First Placed:</strong> ${escapeHtml(formatDateTime(grp.firstAt))}${grp.latestAt > grp.firstAt ? ` &bull; <strong>Latest Added:</strong> ${escapeHtml(formatDateTime(grp.latestAt))}` : ""}</div>
+                <div><strong>Owner Viewed:</strong> ${grp.allViewed && grp.latestViewedAt ? escapeHtml(formatDateTime(grp.latestViewedAt)) : "Not viewed yet"}</div>
+              </div>
+              <div class="order-actions">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  ${isUnviewed ? `<button type="button" class="btn btn-outline" data-order-view="${escapeHtml(idsAttr)}" style="height:36px;font-size:0.8rem;">Mark Viewed</button>` : ""}
+                  <button type="button" class="btn btn-green" data-order-done="${escapeHtml(idsAttr)}" style="height:36px;font-size:0.8rem;">Complete &amp; Dispatch${grp.orders.length > 1 ? " All" : ""}</button>
+                </div>
+                <button type="button" class="btn btn-danger" data-order-del="${escapeHtml(idsAttr)}" style="height:34px;font-size:0.78rem;">Remove</button>
+              </div>
+            </div>`;
+        }).join("");
         return;
       }
 
-      listEl.innerHTML = shown.map((ord, idx) => {
-        const isDone = ord.status === "completed";
-        const isUnviewed = !ord.viewedAt;
+      if (completedList.length === 0) {
+        listEl.innerHTML = `<div style="font-size:0.84rem;color:var(--muted);padding:10px 0;">No completed orders yet.</div>`;
+        return;
+      }
+      listEl.innerHTML = completedList.map((ord, idx) => {
         const srcClass = ord.source === "WhatsApp" ? "wa" : "app";
         const itemsHtml = (Array.isArray(ord.items) ? ord.items : []).map(it => `
           <div class="order-item">
@@ -2647,16 +2950,13 @@
               <div class="order-item-sub">Qty: <strong>${Number(it.qty) || 1}</strong> &times; ${formatINR(it.unitPrice)} = <strong>${formatINR(it.subtotal)}</strong></div>
             </div>
           </div>`).join("");
-
         return `
-          <div class="order-card ${isUnviewed && !isDone ? "unviewed" : ""}" data-order-id="${escapeHtml(ord.id)}">
+          <div class="order-card" data-order-ids="${escapeHtml(ord.id)}">
             <div class="order-head">
-              <div class="order-num">#${Number(ord.orderNumber) || (idx + 1)} ${orderTab === "active" ? `<span style="font-size:0.74rem;color:var(--muted);font-weight:600;">(Queue #${idx + 1})</span>` : ""}</div>
+              <div class="order-num">#${Number(ord.orderNumber) || (idx + 1)}${ord.customerNote ? ` &bull; ${escapeHtml(extractDisplayCustomerName(ord.customerNote))}` : ""}</div>
               <div class="order-badges">
                 <span class="order-badge ${srcClass}">${escapeHtml(String(ord.source || "Website"))}</span>
-                ${isDone
-                  ? `<span class="order-badge done">Completed</span>`
-                  : (isUnviewed ? `<span class="order-badge new">New / Unviewed</span>` : `<span class="order-badge viewed">Viewed</span>`)}
+                <span class="order-badge done">Completed</span>
               </div>
             </div>
             <div class="order-items">${itemsHtml}</div>
@@ -2668,15 +2968,10 @@
               ${ord.customerNote ? `<div><strong>Customer / Note:</strong> ${escapeHtml(String(ord.customerNote))}</div>` : ""}
               <div><strong>Placed:</strong> ${escapeHtml(formatDateTime(ord.createdAt))}</div>
               <div><strong>Owner Viewed:</strong> ${ord.viewedAt ? escapeHtml(formatDateTime(ord.viewedAt)) : "Not viewed yet"}</div>
-              ${isDone && ord.completedAt ? `<div><strong>Completed &amp; Dispatched:</strong> ${escapeHtml(formatDateTime(ord.completedAt))}</div>` : ""}
+              ${ord.completedAt ? `<div><strong>Completed &amp; Dispatched:</strong> ${escapeHtml(formatDateTime(ord.completedAt))}</div>` : ""}
             </div>
             <div class="order-actions">
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                ${!isDone && isUnviewed ? `<button type="button" class="btn btn-outline" data-order-view="${escapeHtml(ord.id)}" style="height:36px;font-size:0.8rem;">Mark Viewed</button>` : ""}
-                ${!isDone
-                  ? `<button type="button" class="btn btn-green" data-order-done="${escapeHtml(ord.id)}" style="height:36px;font-size:0.8rem;">Complete &amp; Dispatch</button>`
-                  : `<button type="button" class="btn btn-outline" data-order-restore="${escapeHtml(ord.id)}" style="height:36px;font-size:0.8rem;">Move to Active</button>`}
-              </div>
+              <button type="button" class="btn btn-outline" data-order-restore="${escapeHtml(ord.id)}" style="height:36px;font-size:0.8rem;">Move to Active</button>
               <button type="button" class="btn btn-danger" data-order-del="${escapeHtml(ord.id)}" style="height:34px;font-size:0.78rem;">Remove</button>
             </div>
           </div>`;
@@ -2841,16 +3136,20 @@
       showToast("Cart cleared");
     });
     document.getElementById("placeAppOrderBtn").addEventListener("click", () => {
-      const ord = recordCartOrder("Website");
-      if (!ord) {
+      const res = recordCartOrder("Website");
+      if (!res) {
         showToast("Add items to your cart first");
         return;
       }
+      const { order: ord, groupedWithCount } = res;
       cartMap = {};
       saveCart();
       document.getElementById("cartCustomerName").value = "";
       closeCart();
-      showToast(`Order #${ord.orderNumber} saved for Owner review`);
+      const custDisplay = extractDisplayCustomerName(ord.customerNote);
+      showToast(groupedWithCount > 0 && custDisplay
+        ? `Added Order #${ord.orderNumber} to ${custDisplay}'s combined active list`
+        : `Order #${ord.orderNumber} saved for Owner review`);
     });
     document.getElementById("sendCartWhatsappBtn").addEventListener("click", () => {
       const entries = Object.keys(cartMap)
@@ -2864,7 +3163,9 @@
         showToast("Add items to your cart first");
         return;
       }
-      const ord = recordCartOrder("WhatsApp");
+      const res = recordCartOrder("WhatsApp");
+      const ord = res ? res.order : null;
+      const groupedWithCount = res ? res.groupedWithCount : 0;
       const customerNote = (document.getElementById("cartCustomerName").value || "").trim();
       const lines = [`Hello Parshav Sales, Order #${ord ? ord.orderNumber : ""} — I would like to inquire/order these items:`];
       lines.push("");
@@ -2885,7 +3186,10 @@
       saveCart();
       document.getElementById("cartCustomerName").value = "";
       closeCart();
-      showToast(`Order #${ord ? ord.orderNumber : ""} logged & opening WhatsApp...`);
+      const custDisplay = ord ? extractDisplayCustomerName(ord.customerNote) : "";
+      showToast(ord && groupedWithCount > 0 && custDisplay
+        ? `Added Order #${ord.orderNumber} to ${custDisplay}'s list & opening WhatsApp...`
+        : `Order #${ord ? ord.orderNumber : ""} logged & opening WhatsApp...`);
     });
 
     // Owner Orders Queue Tabs & Actions
@@ -2899,15 +3203,15 @@
     });
     document.getElementById("ordersQueueList").addEventListener("click", (e) => {
       const doneBtn = e.target.closest("[data-order-done]");
-      if (doneBtn) { completeOrder(doneBtn.getAttribute("data-order-done")); return; }
+      if (doneBtn) { completeOrders(doneBtn.getAttribute("data-order-done")); return; }
       const restoreBtn = e.target.closest("[data-order-restore]");
       if (restoreBtn) { restoreOrder(restoreBtn.getAttribute("data-order-restore")); return; }
       const delBtn = e.target.closest("[data-order-del]");
-      if (delBtn) { deleteOrder(delBtn.getAttribute("data-order-del")); return; }
+      if (delBtn) { deleteOrders(delBtn.getAttribute("data-order-del")); return; }
       const viewBtn = e.target.closest("[data-order-view]");
-      if (viewBtn) { markOrderViewed(viewBtn.getAttribute("data-order-view")); return; }
-      const card = e.target.closest("[data-order-id]");
-      if (card) markOrderViewed(card.getAttribute("data-order-id"));
+      if (viewBtn) { markOrdersViewed(viewBtn.getAttribute("data-order-view")); return; }
+      const card = e.target.closest("[data-order-ids]");
+      if (card) markOrdersViewed(card.getAttribute("data-order-ids"));
     });
 
     // Contact & Location Modal
@@ -2921,108 +3225,76 @@
       if (e.target.id === "contactModal") document.getElementById("contactModal").classList.add("hidden");
     });
 
-    // Owner Login (Once-a-day Email OTP verification + Username & Password)
-    function clearOtpState() {
-      activeOtp = null;
-      if (otpCountdownTimer) {
-        clearInterval(otpCountdownTimer);
-        otpCountdownTimer = null;
-      }
-      const t = document.getElementById("otpTimerText");
-      if (t) t.textContent = "";
-      const box = document.getElementById("otpStatusBox");
-      if (box) box.classList.add("hidden");
-    }
-
+    // Owner Login (Username & Password only + Saved Device Credentials + 24h Fingerprint/Screen Lock)
     function updateLoginModalMode() {
-      const section = document.getElementById("dailyEmailOtpSection");
-      const banner = document.getElementById("dailyVerifyBanner");
-      const verified = isDailyEmailVerified();
-      if (section) section.classList.toggle("hidden", verified);
+      const banner = document.getElementById("sessionStatusBanner");
+      const bioBtn = document.getElementById("biometricUnlockBtn");
+      const valid24h = isSessionValid24h();
+      const canBioUnlock = valid24h && platformAuthAvailable && !!getSavedPasskeyId();
       if (banner) {
-        banner.className = "verify-banner " + (verified ? "ok" : "warn");
-        banner.textContent = verified
-          ? `Today's email verification is active (${getRemainingDailyCheckLabel()}). Sign in with your username and password.`
-          : "Once-a-day email check required. Verify your linked email OTP along with your username and password.";
+        banner.className = "verify-banner " + (valid24h ? "ok" : "warn");
+        banner.textContent = valid24h
+          ? `Credentials saved on this device (${getRemainingSessionLabel()}). Unlock with fingerprint / screen lock or enter your username and password.`
+          : "Please enter your username and password (re-entry required once every 24 hours).";
+      }
+      if (bioBtn) {
+        bioBtn.classList.toggle("hidden", !canBioUnlock);
       }
     }
 
     function openLoginModal() {
+      savedCreds = loadSavedCredentials();
+      sessionLoginAt = loadSessionAt();
       document.getElementById("loginError").classList.add("hidden");
       document.getElementById("loginForm").reset();
-      clearOtpState();
+      if (isSessionValid24h() && savedCreds) {
+        document.getElementById("loginUser").value = savedCreds.username;
+      }
       updateLoginModalMode();
       document.getElementById("loginModal").classList.remove("hidden");
     }
 
-    function startOtpCountdown() {
-      if (otpCountdownTimer) clearInterval(otpCountdownTimer);
-      const tick = () => {
-        const t = document.getElementById("otpTimerText");
-        if (!activeOtp || !t) { clearOtpState(); return; }
-        const remain = Math.max(0, Math.floor((activeOtp.expiresAt - Date.now()) / 1000));
-        if (remain <= 0) {
-          clearOtpState();
-          const err = document.getElementById("loginError");
-          err.textContent = "OTP expired. Please request a new OTP.";
+    document.getElementById("biometricUnlockBtn").addEventListener("click", async () => {
+      const err = document.getElementById("loginError");
+      savedCreds = loadSavedCredentials();
+      sessionLoginAt = loadSessionAt();
+      if (!isSessionValid24h() || !savedCreds) {
+        err.textContent = "24-hour check due. Please re-enter your username and password.";
+        err.classList.remove("hidden");
+        updateLoginModalMode();
+        return;
+      }
+      try {
+        err.classList.add("hidden");
+        await promptPasskeyUnlock();
+        const userNorm = savedCreds.username.trim().toLowerCase();
+        const userOk = sha256Hex(OWNER_SALT + ":" + userNorm) === OWNER_USER_HASH;
+        const credOk = sha256Hex(OWNER_SALT + ":" + userNorm + ":" + savedCreds.password) === OWNER_CRED_HASH;
+        if (!userOk || !credOk) {
+          forgetDeviceCredentials();
+          err.textContent = "Saved credentials are no longer valid. Please sign in again.";
           err.classList.remove("hidden");
+          updateLoginModalMode();
           return;
         }
-        const mm = String(Math.floor(remain / 60)).padStart(2, "0");
-        const ss = String(remain % 60).padStart(2, "0");
-        t.textContent = `(expires in ${mm}:${ss})`;
-      };
-      tick();
-      otpCountdownTimer = setInterval(tick, 1000);
-    }
-
-    function generateSixDigitOtp() {
-      if (window.crypto && crypto.getRandomValues) {
-        const arr = new Uint32Array(1);
-        crypto.getRandomValues(arr);
-        return String(100000 + (arr[0] % 900000));
-      }
-      return String(100000 + Math.floor(Math.random() * 900000));
-    }
-
-    document.getElementById("generateOtpBtn").addEventListener("click", () => {
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-      const err = document.getElementById("loginError");
-      const box = document.getElementById("otpStatusBox");
-      if (!email) {
-        err.textContent = "Please enter the linked email ID first.";
+        isOwnerLoggedIn = true;
+        isOwnerView = true;
+        closeLogin();
+        renderAll();
+        showToast("Unlocked Seller Dashboard");
+      } catch (bioErr) {
+        err.textContent = (bioErr && bioErr.message) ? bioErr.message : "Device unlock failed or cancelled.";
         err.classList.remove("hidden");
-        return;
       }
-      if (sha256Hex(OWNER_SALT + ":" + email) !== OWNER_EMAIL_HASH) {
-        err.textContent = "This email ID is not linked to the owner account.";
-        err.classList.remove("hidden");
-        clearOtpState();
-        return;
-      }
-      err.classList.add("hidden");
-      const code = generateSixDigitOtp();
-      activeOtp = {
-        codeHash: sha256Hex(OWNER_SALT + ":otp:" + code),
-        expiresAt: Date.now() + OTP_TTL_MS
-      };
-      startOtpCountdown();
-      if (typeof window.PARSHAV_EMAIL_SEND === "function") {
-        window.PARSHAV_EMAIL_SEND(email, code);
-        box.textContent = "OTP sent to your linked email ID (valid for 10 minutes).";
-      } else {
-        box.innerHTML = "<strong>No email server configured on static hosting.</strong> Use this 10-minute OTP to verify today's check: <strong style='letter-spacing:0.12em;'>" + code + "</strong>";
-      }
-      box.classList.remove("hidden");
-      showToast("10-minute OTP generated");
     });
 
     document.getElementById("ownerHeaderBtn").addEventListener("click", () => {
-      if (isOwnerLoggedIn) {
+      if (isOwnerLoggedIn && isSessionValid24h()) {
         isOwnerView = true;
         renderAll();
         window.scrollTo({ top: 0 });
       } else {
+        if (!isSessionValid24h()) isOwnerLoggedIn = false;
         openLoginModal();
       }
     });
@@ -3034,44 +3306,26 @@
     document.getElementById("loginModal").addEventListener("click", (e) => {
       if (e.target.id === "loginModal") closeLogin();
     });
-    document.getElementById("loginForm").addEventListener("submit", (e) => {
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const user = document.getElementById("loginUser").value.trim().toLowerCase();
+      const exactUser = document.getElementById("loginUser").value.trim();
+      const userNorm = exactUser.toLowerCase();
       const pass = document.getElementById("loginPass").value;
       const err = document.getElementById("loginError");
-      const verifiedAlready = isDailyEmailVerified();
 
-      if (!verifiedAlready) {
-        const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-        const otp = document.getElementById("loginOtp").value.trim();
-        if (sha256Hex(OWNER_SALT + ":" + email) !== OWNER_EMAIL_HASH) {
-          err.textContent = "Daily email check required: enter the linked email ID.";
-          err.classList.remove("hidden");
-          return;
-        }
-        if (!activeOtp || Date.now() > activeOtp.expiresAt) {
-          err.textContent = "Please generate a valid 10-minute OTP first.";
-          err.classList.remove("hidden");
-          clearOtpState();
-          return;
-        }
-        if (sha256Hex(OWNER_SALT + ":otp:" + otp) !== activeOtp.codeHash) {
-          err.textContent = "Invalid 6-digit OTP code.";
-          err.classList.remove("hidden");
-          return;
-        }
-      }
-
-      const userOk = sha256Hex(OWNER_SALT + ":" + user) === OWNER_USER_HASH;
-      const credOk = sha256Hex(OWNER_SALT + ":" + user + ":" + pass) === OWNER_CRED_HASH;
+      const userOk = sha256Hex(OWNER_SALT + ":" + userNorm) === OWNER_USER_HASH;
+      const credOk = sha256Hex(OWNER_SALT + ":" + userNorm + ":" + pass) === OWNER_CRED_HASH;
       if (userOk && credOk) {
-        if (!verifiedAlready) saveDailyVerification();
-        clearOtpState();
+        saveDeviceCredentials(exactUser, pass);
         isOwnerLoggedIn = true;
         isOwnerView = true;
         closeLogin();
         renderAll();
-        showToast("Signed in to Seller Dashboard");
+        showToast("Signed in & saved on this device (24h session)");
+        if (platformAuthAvailable && !getSavedPasskeyId()) {
+          await ensureLocalPasskeyRegistered(exactUser);
+          renderOwnerVerifyStatusBar();
+        }
       } else {
         err.textContent = "Invalid username or password.";
         err.classList.remove("hidden");
@@ -3081,10 +3335,9 @@
     function doLogout() {
       isOwnerLoggedIn = false;
       isOwnerView = false;
-      clearOtpState();
       resetProductForm();
       renderAll();
-      showToast("Logged out");
+      showToast("Locked Seller Dashboard");
     }
     document.getElementById("logoutHeaderBtn").addEventListener("click", doLogout);
     document.getElementById("panelLogoutBtn").addEventListener("click", doLogout);
