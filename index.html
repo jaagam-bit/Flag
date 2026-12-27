@@ -1740,6 +1740,8 @@
     let cloudStatus = cloudDb ? "connecting" : "local";
     let cloudLastError = (typeof window !== "undefined" && window.PARSHAV_DB_ERROR) ? window.PARSHAV_DB_ERROR : "";
     let cloudSeedAttempted = false;
+    let hasReceivedCloudProducts = false;
+    let lastServerRefreshAt = 0;
 
     // Crisp offline SVG data-URI illustrations so the catalog works with zero external assets
     function makeTricolorArt(title, accent) {
@@ -2326,7 +2328,14 @@
       saveOrdersLocal();
       if (cloudDb) {
         ids.forEach(id => {
-          try { cloudDb.collection("orders").doc(String(id)).delete().catch(() => {}); } catch (e) {}
+          try {
+            cloudDb.collection("orders").doc(String(id)).delete()
+              .then(() => { cloudStatus = "live"; updateSyncBadge(); })
+              .catch(err => {
+                console.warn("Order cloud delete failed:", err);
+                showToast("Cloud order delete failed: " + (err && (err.code || err.message) || "check rules"));
+              });
+          } catch (e) {}
         });
       }
       renderOrdersQueue();
@@ -2389,6 +2398,40 @@
       }
     }
 
+    function cleanProductForCloud(item) {
+      if (!item || !item.id) return null;
+      const cat = String(item.category || sellerCategories[0] || "Flags & Banners").slice(0, 80);
+      const name = String(item.name || "Untitled").slice(0, 160);
+      const desc = String(item.desc || name).slice(0, 1000);
+      const price = Number(item.price);
+      if (!Number.isFinite(price) || price <= 0) return null;
+      return {
+        id: String(item.id).slice(0, 80),
+        name,
+        price: Math.min(price, 10000000),
+        category: cat,
+        desc,
+        image: String(item.image || makeTricolorArt(cat.toUpperCase(), "#000080")).slice(0, 900000),
+        createdAt: Number(item.createdAt) || Date.now()
+      };
+    }
+
+    function pruneCartToProducts() {
+      const validIds = new Set(products.map(p => p && String(p.id)).filter(Boolean));
+      let changed = false;
+      Object.keys(cartMap).forEach(pid => {
+        if (!validIds.has(String(pid))) {
+          delete cartMap[pid];
+          changed = true;
+        }
+      });
+      if (changed) {
+        safeSetStorage(STORAGE_KEY_CART, JSON.stringify(cartMap));
+        broadcastUpdate("cart", cartMap);
+      }
+      return changed;
+    }
+
     function saveProducts(next, changedItem, deletedId) {
       const serialized = JSON.stringify(next);
       if (!safeSetStorage(STORAGE_KEY_PRODUCTS, serialized) && !cloudDb) {
@@ -2403,9 +2446,12 @@
               .then(() => { cloudStatus = "live"; updateSyncBadge(); })
               .catch(err => { reportCloudError(err); showToast("Cloud delete failed: " + (err.code || err.message)); });
           } else if (changedItem) {
-            cloudDb.collection("products").doc(String(changedItem.id)).set(changedItem)
-              .then(() => { cloudStatus = "live"; updateSyncBadge(); })
-              .catch(err => { reportCloudError(err); showToast("Cloud save failed: " + (err.code || err.message)); });
+            const cleanItem = cleanProductForCloud(changedItem);
+            if (cleanItem) {
+              cloudDb.collection("products").doc(cleanItem.id).set(cleanItem)
+                .then(() => { cloudStatus = "live"; updateSyncBadge(); })
+                .catch(err => { reportCloudError(err); showToast("Cloud save failed: " + (err.code || err.message)); });
+            }
           }
         } catch (err) {
           reportCloudError(err);
@@ -2475,6 +2521,18 @@
       saveCart();
     }
 
+    function syncUpdateLogsToCloud() {
+      if (!cloudDb) return;
+      try {
+        cloudDb.collection("settings").doc("updates").set({
+          list: updateLogs.slice(0, 50),
+          updatedAt: Date.now()
+        }).catch(() => {
+          // Silently falls back to localStorage if Firestore rules do not allow settings/updates yet
+        });
+      } catch (e) {}
+    }
+
     function recordUpdate(action, detail) {
       const entry = {
         id: "log_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
@@ -2485,6 +2543,7 @@
       updateLogs = [entry, ...updateLogs].slice(0, 50);
       safeSetStorage(STORAGE_KEY_UPDATES, JSON.stringify(updateLogs));
       broadcastUpdate("logs", updateLogs);
+      syncUpdateLogsToCloud();
       renderUpdateLog();
     }
 
@@ -2553,34 +2612,131 @@
         reloadFromStorage();
       }
     });
-    // Refresh immediately when switching back to a backgrounded tab (important on mobile browsers)
+    function applyCloudProductsSnapshot(snap) {
+      cloudStatus = "live";
+      cloudLastError = "";
+      if (snap.empty && !cloudSeedAttempted && !hasReceivedCloudProducts && !snap.metadata.fromCache) {
+        cloudSeedAttempted = true;
+        const batch = cloudDb.batch();
+        SEED_PRODUCTS.forEach(item => {
+          const cleanItem = cleanProductForCloud(item);
+          if (cleanItem) {
+            batch.set(cloudDb.collection("products").doc(cleanItem.id), cleanItem);
+          }
+        });
+        batch.commit().catch(err => reportCloudError(err));
+        return;
+      }
+      if (!snap.empty) {
+        hasReceivedCloudProducts = true;
+        products = snap.docs
+          .map(d => ({ ...d.data(), id: String(d.id) }))
+          .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+        safeSetStorage(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
+        pruneCartToProducts();
+      } else if (hasReceivedCloudProducts || !snap.metadata.fromCache) {
+        // All products were deleted on another device — reflect empty catalog here too
+        products = [];
+        safeSetStorage(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
+        pruneCartToProducts();
+      }
+      if (activeDetailProductId && !products.some(p => p && p.id === activeDetailProductId)) {
+        activeDetailProductId = null;
+        document.getElementById("detailModal").classList.add("hidden");
+        showToast("This item was removed by the owner.");
+      }
+      if (editingId && !products.some(p => p && p.id === editingId)) {
+        resetProductForm();
+      }
+      renderAll();
+    }
+
+    function applyCloudOrdersSnapshot(snap) {
+      const fromServer = !snap.metadata || !snap.metadata.fromCache;
+      if (snap.empty) {
+        if (fromServer) {
+          orders = [];
+          safeSetStorage(STORAGE_KEY_ORDERS, JSON.stringify(orders));
+          renderOrdersQueue();
+        }
+        return;
+      }
+      const cloudOrders = snap.docs
+        .map(d => ({ ...d.data(), id: String(d.id) }))
+        .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+      if (fromServer) {
+        // Authoritative server state: deletions and status edits on any device apply everywhere immediately
+        orders = cloudOrders;
+      } else {
+        // While serving initial offline cache, show cloud cache cleanly
+        orders = cloudOrders;
+      }
+      safeSetStorage(STORAGE_KEY_ORDERS, JSON.stringify(orders));
+      renderOrdersQueue();
+    }
+
+    function refreshCloudFromServer() {
+      if (!cloudDb) return;
+      const now = Date.now();
+      if (now - lastServerRefreshAt < 2000) return;
+      lastServerRefreshAt = now;
+      cloudDb.collection("products").get({ source: "server" })
+        .then(snap => applyCloudProductsSnapshot(snap))
+        .catch(() => {});
+      cloudDb.collection("settings").doc("store").get({ source: "server" })
+        .then(doc => {
+          if (doc.exists && doc.data().location) {
+            shopLocation = doc.data().location;
+            safeSetStorage(STORAGE_KEY_LOCATION, shopLocation);
+            renderLocation();
+          }
+        }).catch(() => {});
+      cloudDb.collection("settings").doc("categories").get({ source: "server" })
+        .then(doc => {
+          if (doc.exists && Array.isArray(doc.data().list) && doc.data().list.length > 0) {
+            sellerCategories = doc.data().list;
+            if (selectedCategory !== "Home" && selectedCategory !== "All Items" && !sellerCategories.includes(selectedCategory)) {
+              selectedCategory = "All Items";
+            }
+            safeSetStorage(STORAGE_KEY_CATEGORIES, JSON.stringify(sellerCategories));
+            renderCategories();
+            renderProducts();
+            renderInventory();
+          }
+        }).catch(() => {});
+      cloudDb.collection("orders").get({ source: "server" })
+        .then(snap => applyCloudOrdersSnapshot(snap))
+        .catch(() => {});
+      cloudDb.collection("settings").doc("updates").get({ source: "server" })
+        .then(doc => {
+          if (doc.exists && Array.isArray(doc.data().list)) {
+            updateLogs = doc.data().list.slice(0, 50);
+            safeSetStorage(STORAGE_KEY_UPDATES, JSON.stringify(updateLogs));
+            renderUpdateLog();
+          }
+        }).catch(() => {});
+    }
+
+    // Refresh immediately when switching back to a backgrounded tab or waking phone
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && !cloudDb) reloadFromStorage();
+      if (!document.hidden) {
+        if (cloudDb) refreshCloudFromServer();
+        else reloadFromStorage();
+      }
     });
     window.addEventListener("focus", () => {
-      if (!cloudDb) reloadFromStorage();
+      if (cloudDb) refreshCloudFromServer();
+      else reloadFromStorage();
+    });
+    window.addEventListener("online", () => {
+      if (cloudDb) refreshCloudFromServer();
     });
 
     // Real-time Firestore listeners (project: parshav-sales)
     if (cloudDb) {
       try {
-        cloudDb.collection("products").orderBy("createdAt", "desc").onSnapshot(snap => {
-          cloudStatus = "live";
-          cloudLastError = "";
-          if (snap.empty && !cloudSeedAttempted && !snap.metadata.fromCache) {
-            cloudSeedAttempted = true;
-            const batch = cloudDb.batch();
-            SEED_PRODUCTS.forEach(item => {
-              batch.set(cloudDb.collection("products").doc(String(item.id)), item);
-            });
-            batch.commit().catch(err => reportCloudError(err));
-            return;
-          }
-          if (!snap.empty) {
-            products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            safeSetStorage(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
-          }
-          renderAll();
+        cloudDb.collection("products").onSnapshot(snap => {
+          applyCloudProductsSnapshot(snap);
         }, err => {
           reportCloudError(err);
         });
@@ -2598,27 +2754,34 @@
         cloudDb.collection("settings").doc("categories").onSnapshot(doc => {
           if (doc.exists && Array.isArray(doc.data().list) && doc.data().list.length > 0) {
             sellerCategories = doc.data().list;
+            if (selectedCategory !== "Home" && selectedCategory !== "All Items" && !sellerCategories.includes(selectedCategory)) {
+              selectedCategory = "All Items";
+            }
             safeSetStorage(STORAGE_KEY_CATEGORIES, JSON.stringify(sellerCategories));
             renderCategories();
             renderProducts();
+            renderInventory();
           }
         }, err => {
           reportCloudError(err);
         });
 
-        // Optional cross-device orders listener (works automatically once Firestore rules allow /orders)
-        cloudDb.collection("orders").orderBy("createdAt", "asc").onSnapshot(snap => {
-          if (!snap.empty) {
-            const cloudOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            const byId = {};
-            orders.forEach(o => { if (o && o.id) byId[o.id] = o; });
-            cloudOrders.forEach(o => { if (o && o.id) byId[o.id] = o; });
-            orders = Object.values(byId).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
-            safeSetStorage(STORAGE_KEY_ORDERS, JSON.stringify(orders));
-            renderOrdersQueue();
-          }
+        // Cross-device real-time orders listener (authoritative replacement so deletes sync everywhere)
+        cloudDb.collection("orders").onSnapshot(snap => {
+          applyCloudOrdersSnapshot(snap);
         }, () => {
           // Silently fall back to local storage if Firestore rules don't include /orders yet
+        });
+
+        // Optional cross-device update tracking log listener (works automatically once rules allow /settings/updates)
+        cloudDb.collection("settings").doc("updates").onSnapshot(doc => {
+          if (doc.exists && Array.isArray(doc.data().list)) {
+            updateLogs = doc.data().list.slice(0, 50);
+            safeSetStorage(STORAGE_KEY_UPDATES, JSON.stringify(updateLogs));
+            renderUpdateLog();
+          }
+        }, () => {
+          // Silently fall back to localStorage if Firestore rules don't allow settings/updates yet
         });
       } catch (err) {
         reportCloudError(err);
@@ -3576,7 +3739,7 @@
         if (!item || !confirm(`Delete "${item.name}" from the live catalog?`)) return;
         if (saveProducts(products.filter(p => p.id !== id), null, id)) {
           delete cartMap[id];
-          safeSetStorage(STORAGE_KEY_CART, JSON.stringify(cartMap));
+          saveCart();
           recordUpdate("Deleted product", item.name);
           if (editingId === id) resetProductForm();
           showToast("Product removed");
@@ -3655,6 +3818,7 @@
       updateLogs = [];
       safeSetStorage(STORAGE_KEY_UPDATES, JSON.stringify(updateLogs));
       broadcastUpdate("logs", updateLogs);
+      syncUpdateLogsToCloud();
       renderUpdateLog();
       showToast("Update log cleared");
     });
